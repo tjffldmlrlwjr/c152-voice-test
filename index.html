@@ -368,6 +368,7 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
         <button class="pri" id="fGo">▶ 이륙 시작</button>
         <button id="f25" aria-pressed="true">RWY 25</button><button id="f07" aria-pressed="false">RWY 07</button>
         <label class="small row"><input type="checkbox" id="fHint"> 힌트</label>
+        <label class="small row" title="트래픽 패턴 도해의 동작 항목까지 모두 말하기"><input type="checkbox" id="fFull"> 전체 모드 (도해 항목까지)</label>
       </div>
       <div class="row" style="margin-top:8px"><span class="small muted">속도</span><button id="fx1" aria-pressed="true">1× 실제</button><button id="fx2" aria-pressed="false">2×</button><button id="fx4" aria-pressed="false">4×</button></div>
       <div class="stat" id="fStat"></div>
@@ -664,7 +665,7 @@ const MODEL_URL='https://ccoreilly.github.io/vosk-browser/models/vosk-model-smal
 const LIB_URL='https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
 const VO={model:null,loading:null,rec:null,ctx:null,stream:null,node:null,src:null,key:''};
 /* words the small English model does not know: spoken substitutes, or dropped */
-const OOV_SAY={MAGNETOS:'magneto',CARBURATOR:'carburetor',CABURETOR:'carburetor',STBY:'standby',GND:'ground',ABEAM:'a beam',FT:'feet',KIAS:'knots',ANNUNCIATOR:'',ANNUNCIATORS:'',ATIS:'',QNH:'',ELEV:'',CALLOUT:'',CTAF:'',VFE:'',EMPENNAGE:'',POH:'',PF:'',PM:''};
+const OOV_SAY={VR:'v r',VY:'v y',MAGNETOS:'magneto',CARBURATOR:'carburetor',CABURETOR:'carburetor',STBY:'standby',GND:'ground',ABEAM:'a beam',FT:'feet',KIAS:'knots',ANNUNCIATOR:'',ANNUNCIATORS:'',ATIS:'',QNH:'',ELEV:'',CALLOUT:'',CTAF:'',VFE:'',EMPENNAGE:'',POH:'',PF:'',PM:''};
 const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
 const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
 const w99=n=>n<20?ONES[n]:TENS[n/10|0]+(n%10?' '+ONES[n%10]:'');
@@ -683,7 +684,7 @@ function sayVariants(text){let t=text.toUpperCase().replace(/^- /,'').replace(/\
     const nx=[];parts.forEach(p=>opts.forEach(o=>nx.push(p.concat(o))));parts=nx.slice(0,8);});
   return parts.map(p=>p.join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);}
 function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];const full=sayVariants(a+' '+b);full.forEach(x=>out.add(x));full.slice(0,2).forEach(x=>{const w=x.split(' ');for(let k=1;k<w.length;k++)out.add(w.slice(0,k).join(' '));});if(b){sayVariants(b).forEach(x=>out.add(x));sayVariants(a).forEach(x=>out.add(x));}else{const w=a.replace(/[\d,]+/g,' ').replace(/\s+/g,' ').trim();if(w)sayVariants(w).forEach(x=>out.add(x));}};
-  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>alts(fSub(l[0])).forEach(a=>add(strip(a),'')));const nx=FG[F.g+1];if(nx&&nx.L[0])alts(fSub(nx.L[0][0])).forEach(a=>add(strip(a),''));}}
+  if(location.hash==='#fly'){const g=FGV[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>alts(fSub(l[0])).forEach(a=>add(strip(a),'')));const nx=FGV[F.g+1];if(nx&&nx.L[0])alts(fSub(nx.L[0][0])).forEach(a=>add(strip(a),''));}}
   else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
   return [...out];}
 function voRefresh(force){if(!VO.model||!VO.ctx||!HF)return;const ph=voPhrases();const key=ph.join('|');if(!force&&key===VO.key)return;VO.key=key;
@@ -726,7 +727,7 @@ function words2num(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=
   flush();return out;}
 const NATO={VEE:'V',EFF:'F',ALPHA:'A',ALFA:'A',BRAVO:'B',CHARLIE:'C',DELTA:'D',ECHO:'E',FOXTROT:'F',GOLF:'G',HOTEL:'H',INDIA:'I',JULIET:'J',KILO:'K',LIMA:'L',MIKE:'M',NOVEMBER:'N',OSCAR:'O',PAPA:'P',QUEBEC:'Q',ROMEO:'R',SIERRA:'S',TANGO:'T',UNIFORM:'U',VICTOR:'V',WHISKEY:'W',WHISKY:'W',XRAY:'X',YANKEE:'Y',ZULU:'Z'};
 const splitCs=w=>/^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$/.test(w)?(w.match(/\d+|[A-Z]/g)):[w];
-const toks=t=>words2num(t.toUpperCase().replace(/\bX\s*-?\s*RAY\b/g,'XRAY').replace(/,(?!\d)/g,' ').replace(/[^A-Z0-9,\/" ]/g,' ').split(/\s+/).flatMap(splitCs).map(w=>NATO[w]||w).join(' ').replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
+const toks=t=>words2num(t.toUpperCase().replace(/\bX\s*-?\s*RAY\b/g,'XRAY').replace(/,(?!\d)/g,' ').replace(/[^A-Z0-9,\/" ]/g,' ').split(/\s+/).flatMap(splitCs).map(w=>NATO[w]||w).join(' ').replace(/\bV ([RY])\b/g,'V$1').replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
 const strip=t=>t.replace(/\bSTBY\b/g,'STANDBY').replace(/\bGND\b/g,'GROUND').replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/".*?"/g,' ');
 const ALIAS={BREAKS:'BRAKES',BREAK:'BRAKES',MIXER:'MIXTURE',MIXTURES:'MIXTURE',FLOPS:'FLAPS',FLATS:'FLAPS',FLAP:'FLAPS',BOAT:'BOTH',BOATS:'BOTH',RICHE:'RICH',RIDGE:'RICH',LEEN:'LEAN',LINE:'LEAN',TRAIN:'TRIM',TRUM:'TRIM',STROBES:'STROBE',CHECK:'CHECKED',CHECKS:'CHECKED',CHECKT:'CHECKED',SATE:'SET',SAT:'SET',SETS:'SET',OF:'OFF',AWN:'ON',PRIMARY:'PRIMER',PRIMERS:'PRIMER',MAGNETO:'MAGNETOS',BEAKON:'BEACON',BEACONS:'BEACON',VALVES:'VALVE',BELT:'BELTS'};
 const lev=(a,b)=>{const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let pr=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t;}}return d[n];};
@@ -787,6 +788,16 @@ const FG=DATA.fg;FG.forEach(g=>(g.L||[]).forEach(l=>{if(/^Flaps 10\b/i.test(l[0]
 const FXY=DATA.fxy;
 let F={rw:'25',g:-1,l:0,dist:0,run:false,raf:0,hint:0,ok:0,skip:0,t0:0,x:1};
 const fSub=t=>t.replace(/\{cs\}/g,($('cs').value||'Cessna 1234X').trim()).replace(/\{d\}/g,F.rw==='25'?'left':'right').replace(/\{D\}/g,F.rw==='25'?'LEFT':'RIGHT').replace(/\{r\}/g,F.rw);
+// full mode: traffic-pattern diagram items merged into the spoken gates
+let FGV=FG;const FULL_GATE=[0,5,6,7,8,9,10,11];
+function fBuildFull(){FGV=FG.map(g=>({...g,L:g.L.map(l=>l.slice())}));if(!F.full||!PST||PST.length!==FULL_GATE.length)return;
+  const T=s=>toks(strip(String(s)));const cont=(A,B)=>A.length&&B.length&&seqOk(A,B);
+  PST.forEach((p,i)=>{const g0=FULL_GATE[i],g1=(i+1<FULL_GATE.length?FULL_GATE[i+1]:FGV.length)-1;let cur=g0;
+    (p.it||[]).forEach(t=>{const P=T(t);if(!P.length)return;let done=false;
+      for(let k=cur;k<=g1&&!done;k++){const L=FGV[k].L;for(let j=0;j<L.length;j++){if(L[j].ins)continue;const A=alts(L[j][0]).map(T);
+        if(A.some(a=>cont(P,a))){cur=k;done=true;break;}
+        if(A.some(a=>cont(a,P))){const nl=[t,L[j][1],L[j][2]+' · 도해 표현'];nl.ins=1;L[j]=nl;cur=k;done=true;break;}}}
+      if(!done){const nl=[t,t.toUpperCase(),'도해 항목 · '+(p.k||p.n)];nl.ins=1;FGV[cur].L.push(nl);}});});}
 /* ---------- cockpit flight simulation (kinematic, scripted pattern) ----------
    Not a flight model: the airplane follows a pre-planned pattern path. Speeds/altitudes
    at the gates come from the loaded data where numeric; everything else is generic C152-like. */
@@ -938,7 +949,7 @@ function simMini(ctx,x,y,w,h){const P=SIM.pth;if(!P)return;let mnx=1e9,mny=1e9,m
   const sc=Math.min((w-10)/(mxx-mnx),(h-10)/(mxy-mny)),ox=x+w/2-(mnx+mxx)/2*sc,oy=y+h/2+(mny+mxy)/2*sc,T=(px,py)=>[ox+px*sc,oy-py*sc];
   ctx.fillStyle='rgba(13,15,17,.85)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#666';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...T(...SIM.W0));ctx.lineTo(...T(...SIM.E0));ctx.stroke();
   ctx.strokeStyle='rgba(120,180,255,.45)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<P.x.length;i+=4){const q=T(P.x[i],P.y[i]);i?ctx.lineTo(...q):ctx.moveTo(...q);}ctx.stroke();
-  SIM.SG.forEach((q,i)=>{if(!FG[i]||!FG[i].L.length)return;const p=simAt(q),t=T(p.x,p.y);ctx.fillStyle=i<=F.g?'#666':'#e8c534';ctx.beginPath();ctx.arc(t[0],t[1],2.2,0,7);ctx.fill();});
+  SIM.SG.forEach((q,i)=>{if(!FGV[i]||!FGV[i].L.length)return;const p=simAt(q),t=T(p.x,p.y);ctx.fillStyle=i<=F.g?'#666':'#e8c534';ctx.beginPath();ctx.arc(t[0],t[1],2.2,0,7);ctx.fill();});
   const p=simAt(SIM.st.s),t=T(p.x,p.y);ctx.fillStyle='#ff5a4a';ctx.beginPath();ctx.arc(t[0],t[1],3.5,0,7);ctx.fill();ctx.fillStyle='#9aa4ad';ctx.font='9px system-ui';ctx.fillText('N↑',x+4,y+10);}
 /* state update */
 function simStep(dt){const st=SIM.st,q0=st.s;let v=SIM.spdAt(q0);const vf=Math.max(v*SIMK.KT,q0<SIM.S.vr?4:0);st.s=Math.min(SIM.S.end,q0+vf*dt);st.t+=dt;
@@ -954,28 +965,28 @@ function simStep(dt){const st=SIM.st,q0=st.s;let v=SIM.spdAt(q0);const vf=Math.m
 function simAct(ln){const k=String(ln[1]||'').toUpperCase();let m;
   if((m=k.match(/POWER\s+(\d{3,4})/)))SIM.rpmT=+m[1];if((m=k.match(/FLAPS\s+(\d{1,2})/)))SIM.flapT=+m[1];
   if(/LANDING LIGHT OFF/.test(k))SIM.light=false;if(/LANDING LIGHT ON/.test(k))SIM.light=true;}
-function simHud(){const st=SIM.st;if(!st)return;const alt=Math.round(SIM.altAt(st.s));const g=FG[Math.max(0,F.g)];
+function simHud(){const st=SIM.st;if(!st)return;const alt=Math.round(SIM.altAt(st.s));const g=FGV[Math.max(0,F.g)];
   $('hPh').textContent=g?fSub(g.ph):'—';$('hAlt').textContent=alt;$('hMsl').textContent=alt+SIMK.ELEV;$('hIas').textContent=Math.round(SIM.ias||0);$('hPw').textContent=Math.round(SIM.rpm/10)*10;$('hFl').textContent=Math.round(SIM.flap)+'°';}
 function simResize(){const cv=SIM.cvs;if(!cv)return;const r=cv.getBoundingClientRect();SIM.dpr=Math.min(2,devicePixelRatio||1);SIM.W=r.width;SIM.H=r.height;cv.width=Math.round(r.width*SIM.dpr);cv.height=Math.round(r.height*SIM.dpr);simDraw();}
 function fDraw(){SIM.cvs=$('fcv');SIM.ctx=SIM.cvs.getContext('2d');simBuild();simResize();simHud();}
 function fPlace(){simDraw();simHud();}
 function fProf(){}
 const roPr=new ResizeObserver(()=>{if(location.hash==='#fly')simResize();});roPr.observe($('fcv'));
-window.__c152sim={get F(){return F;},SIM};
-function fShow(){const g=FG[F.g];if(!g){return;}const ln=g.L[F.l];if(HF)voRefresh();
+window.__c152sim={get F(){return F;},get FGV(){return FGV;},SIM};
+function fShow(){const g=FGV[F.g];if(!g){return;}const ln=g.L[F.l];if(HF)voRefresh();
   if(!ln){$('fWhat').textContent=fSub(g.ph);$('fLine').textContent='';return;}
   $('fWhat').innerHTML=`<b>${esc(fSub(g.ph))}</b> · 지금 할 말 (${F.l+1}/${g.L.length}) · ${esc(ln[2])}`;
   const AL=alts(fSub(ln[0])),full=AL[0];$('fLine').textContent=$('fHint').checked?AL.map(a=>a.replace(/[A-Za-z]+/g,w=>w[0]+'·'.repeat(Math.min(w.length-1,5)))).join('  /  '):(AL.length>1?'? (여러 표현 인정)':'?');
   $('fMsg').textContent='';}
 function fStat(){const t=F.t0?((performance.now()-F.t0)/1000|0):0;$('fStat').innerHTML=`<div>스스로 말함<b>${F.ok}</b></div><div>건너뜀<b>${F.skip}</b></div><div>경과<b>${t}s</b></div>`;}
-function fFly(){const target=SIM.SG[F.g+1];if(target==null){fEnd();return;}{const ng=FG[F.g+1];if(ng&&/FULL/i.test(ng.pw||''))SIM.rpmT=2300;}F.run=true;let last=performance.now();
+function fFly(){const target=SIM.SG[F.g+1];if(target==null){fEnd();return;}{const ng=FGV[F.g+1];if(ng&&/FULL/i.test(ng.pw||''))SIM.rpmT=2300;}F.run=true;let last=performance.now();
   const step=now=>{let dt=Math.min(.1,(now-last)/1000)*F.x;last=now;
     while(dt>0){const h=Math.min(dt,.05);simStep(h);dt-=h;if(SIM.st.s>=target)break;}
     simDraw();simHud();
-    if(SIM.st.s>=target){F.run=false;F.g++;F.l=0;simDraw();simHud();if(FG[F.g].L.length){fShow();}else fFly();return;}
+    if(SIM.st.s>=target){F.run=false;F.g++;F.l=0;simDraw();simHud();if(FGV[F.g].L.length){fShow();}else fFly();return;}
     F.raf=requestAnimationFrame(step);};F.raf=requestAnimationFrame(step);}
 function fEnd(){F.run=false;$('fWhat').innerHTML='<b>패턴 한 바퀴 완료</b>';$('fLine').textContent=`${F.ok}개 말함 · ${F.skip}개 건너뜀`;$('fMsg').textContent='처음부터 다시 하려면 ▶ 이륙 시작을 누르세요.';HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));fStat();}
-function fAdvance(ok){const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||F.busy||F.run)return;F.busy=true;ok?F.ok++:F.skip++;simAct(ln);
+function fAdvance(ok){const g=FGV[F.g],ln=g&&g.L[F.l];if(!ln||F.busy||F.run)return;F.busy=true;ok?F.ok++:F.skip++;simAct(ln);
   $('fMsg').innerHTML=`${ok?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">정답</span>'} <b class="cl">${esc(alts(fSub(ln[0])).join('  /  '))}</b>`;
   $('fLine').textContent=alts(fSub(ln[0])).join('  /  ');F.l++;fStat();$('fAns').value='';fKb=0;
   setTimeout(()=>{F.busy=false;if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
@@ -985,7 +996,7 @@ function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=10?1:0;
   const dp=Array.from({length:n},()=>new Array(G.length+1).fill(0));
   for(let i=1;i<n;i++)for(let j=1;j<=G.length;j++)dp[i][j]=tokEq(E[i-1],G[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
   let best=0;for(let j=0;j<G.length;j++)if(tokEq(E[n-1],G[j]))best=Math.max(best,dp[n-1][j]+1);return best>=n-allow;}
-function flyTry(text){if(F.run||F.busy||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
+function flyTry(text){if(F.run||F.busy||F.g<0)return 'none';const g=FGV[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
   if(SKIP.test(text)){fAdvance(false);return 'skip';}
   const G=toks(text);if(alts(fSub(ln[0])).some(a=>seqOk(toks(strip(a)),G))){fAdvance(true);return 'ok';}
   $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
@@ -995,9 +1006,10 @@ $('fAns').addEventListener('input',()=>{clearTimeout(fAnsT);fAnsT=setTimeout(fAn
 $('fSaid').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(true);};
 $('fSkip').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(false);};
 $('fHint').onchange=fShow;
-$('fGo').onclick=()=>{cancelAnimationFrame(F.raf);F={...F,g:0,l:0,dist:0,run:false,busy:false,ok:0,skip:0,t0:performance.now()};fDraw();fShow();fStat();$('fGo').textContent='↺ 처음부터';};
+$('fGo').onclick=()=>{cancelAnimationFrame(F.raf);F={...F,g:0,l:0,dist:0,run:false,busy:false,ok:0,skip:0,t0:performance.now()};fBuildFull();fDraw();fShow();fStat();$('fGo').textContent='↺ 처음부터';};
 const fRw=r=>{cancelAnimationFrame(F.raf);F={...F,rw:r,g:-1,l:0,dist:0,run:false};$('f25').setAttribute('aria-pressed',r==='25');$('f07').setAttribute('aria-pressed',r==='07');$('fGo').textContent='▶ 이륙 시작';$('fWhat').textContent='▶ 이륙 시작을 누르면 활주로 정렬부터 시작합니다.';$('fLine').textContent='';fDraw();};
 const fSp=x=>{F.x=x;['fx1','fx2','fx4'].forEach(id=>$(id).setAttribute('aria-pressed',id==='fx'+x));};$('fx1').onclick=()=>fSp(1);$('fx2').onclick=()=>fSp(2);$('fx4').onclick=()=>fSp(4);
+$('fFull').onchange=()=>{F.full=$('fFull').checked;fBuildFull();fRw(F.rw);};
 $('f25').onclick=()=>fRw('25');$('f07').onclick=()=>fRw('07');
 $('fMic').onclick=()=>{if(HF)voStop();else voStart();};
 
