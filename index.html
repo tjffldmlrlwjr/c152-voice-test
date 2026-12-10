@@ -388,6 +388,11 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
     <p class="small muted" style="margin:4px 0 8px" id="dataInfo"></p>
     <div class="row"><button id="dataReplace">데이터 다시 붙여넣기</button><button class="red" id="dataClear">이 기기에서 데이터 지우기</button></div>
   </div>
+  <div class="card" style="padding:12px 16px;margin-bottom:14px">
+    <b>오프라인 사용</b>
+    <p class="small muted" style="margin:4px 0 8px" id="offInfo">확인 중…</p>
+    <div class="row"><button id="offPrep">📥 오프라인 준비하기 (약 40MB, 와이파이 권장)</button></div>
+  </div>
   <div id="srcList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;align-items:start"></div>
 </section>
 </main>
@@ -712,7 +717,7 @@ function micUI(state,msg){const on=state==='on';['micBtn','fMic'].forEach(id=>{c
   if(msg&&state!=='loading'){$('heard').textContent=msg;$('fMsg').textContent=msg;}}
 async function voLoad(){if(VO.model)return VO.model;if(!VO.loading)VO.loading=(async()=>{
   if(!window.Vosk)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=LIB_URL;sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc);});
-  VO.model=await window.Vosk.createModel(MODEL_URL,-1);return VO.model;})();
+  VO.model=await window.Vosk.createModel(MODEL_URL,-1);try{localStorage.setItem('c152_model_ok','1');}catch(e){}return VO.model;})();
   try{return await VO.loading;}catch(e){VO.loading=null;throw e;}}
 async function voStart(){
   try{VO.ctx=VO.ctx||new (window.AudioContext||window.webkitAudioContext)();VO.ctx.resume();}catch(e){}
@@ -1042,7 +1047,20 @@ addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeEl
   if(m==='recall'){if(e.code==='Space'){e.preventDefault();if(!$('recallShow').disabled)$('recallShow').click();}if(e.key==='j')$('recallOk').click();if(e.key==='k')$('recallBad').click();}
   if(m==='cockpit'&&e.code==='Space'){e.preventDefault();ckPress('say',null);}});
 route();
+
+/* ---------- offline readiness ---------- */
+async function offStat(){const el=$('offInfo');if(!el)return;let lib=false;try{lib=!!(await caches.match(LIB_URL));}catch(e){}
+  const sw=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);let mdl=false;try{mdl=localStorage.getItem('c152_model_ok')==='1';}catch(e){}
+  if(sw&&lib&&mdl){el.textContent='✈ 오프라인 준비 완료. 인터넷 없이도 앱과 음성 엔진을 쓸 수 있어요.';$('offPrep').textContent='다시 확인';}
+  else el.textContent='아직 준비 안 됨: '+[!sw&&'앱 저장',!lib&&'음성 엔진 파일',!mdl&&'음성 모델'].filter(Boolean).join(', ')+'. 인터넷이 될 때 아래 버튼을 한 번 눌러 두세요.';}
+$('offPrep').onclick=async()=>{const b=$('offPrep');b.disabled=true;b.textContent='내려받는 중… (1~2분 걸릴 수 있어요)';
+  try{if(navigator.serviceWorker)await Promise.race([navigator.serviceWorker.ready,new Promise(r=>setTimeout(r,5000))]);
+    try{await fetch(LIB_URL,{mode:'cors'});}catch(e){}await voLoad();try{localStorage.setItem('c152_model_ok','1');}catch(e){}}
+  catch(e){toast('내려받지 못했어요. 인터넷 연결을 확인해 주세요.');}
+  b.disabled=false;b.textContent='📥 오프라인 준비하기 (약 40MB, 와이파이 권장)';setTimeout(offStat,800);};
+offStat();if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',offStat);
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
