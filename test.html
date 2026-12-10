@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>체크리스트 음성 인식 테스트</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#131619);--card:light-dark(#fff,#1f2428);--ink:light-dark(#14181c,#e8ecef);--mute:light-dark(#5b646c,#9aa4ad);--rule:light-dark(#d3d8dc,#343a40);--g:#1f8a3b;--r:#d3262c;--b:#2f7fd0;--y:#f0bf2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Noto Sans KR",sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
+h1{font-size:26px;margin:0 0 4px;line-height:1.15}
+.muted{color:var(--mute)}.small{font-size:14px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;margin:12px 0}
+button,select{font:inherit;color:inherit;min-height:46px;border-radius:10px;border:1px solid var(--rule);background:var(--card);padding:8px 14px;touch-action:manipulation}
+button.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
+button.red{background:var(--r);border-color:var(--r);color:#fff;font-weight:700}
+button:disabled{opacity:.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.target{font:700 28px/1.2 "Arial Narrow",system-ui,sans-serif;letter-spacing:.01em;margin:6px 0}
+.heard{font:600 20px/1.3 ui-monospace,Menlo,monospace;min-height:1.4em;word-break:break-word}
+.ok{color:var(--g)}.bad{color:var(--r)}
+.meter{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;width:0;background:var(--g);transition:width .08s}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--rule);padding:6px 4px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500}
+#log{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:180px;overflow:auto;color:var(--mute)}
+</style>
+</head>
+<body>
+<h1>체크리스트 음성 인식 테스트</h1>
+<p class="muted small">아이폰 안에서 직접 소리를 인식합니다. 받아쓰기를 거치지 않고, 아래 목록에 있는 문장 중 무엇을 말했는지만 고르게 제한해 둡니다.</p>
+
+<div class="card">
+  <div class="row">
+    <label for="modelUrl" class="small muted">모델</label>
+    <select id="modelUrl" style="flex:1 1 14em">
+      <option value="https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz">영어 소형 모델 (외부, 약 40MB)</option>
+      <option value="model.tar.gz">같은 폴더의 model.tar.gz</option>
+    </select>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="pri" id="load">① 모델 불러오기</button>
+    <button id="mic" disabled>② 마이크 켜기</button>
+    <span class="small muted" id="status">대기 중</span>
+  </div>
+  <div class="meter"><i id="lvl"></i></div>
+  <div class="row small" style="margin-top:10px">
+    <label><input type="radio" name="mode" value="grammar" checked> 목록 제한 모드(추천)</label>
+    <label><input type="radio" name="mode" value="free"> 자유 인식 모드(비교용)</label>
+  </div>
+</div>
+
+<div class="card">
+  <div class="muted small" id="prog">문장 1 / 1</div>
+  <div class="target" id="target"></div>
+  <div class="muted small">들린 말</div>
+  <div class="heard" id="heard">—</div>
+  <div class="small" id="verdict" style="min-height:1.5em"></div>
+  <div class="row" style="margin-top:8px">
+    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button id="reset">결과 지우기</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><b>결과</b><button id="copy">결과 복사</button></div>
+  <p class="small muted" style="margin:4px 0 8px">이 표를 복사해서 Claude에게 보내 주시면 엔진을 계속 쓸지 판단하겠습니다.</p>
+  <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>목표 문장</th><th>들린 말</th><th>결과</th><th>시도</th></tr></thead><tbody id="res"></tbody></table></div>
+</div>
+
+<div class="card"><b class="small">진단 로그</b><div id="log"></div></div>
+<p class="small muted">개인 학습용 테스트 페이지입니다. 특정 비행학교·제조사와 관계없으며, 목록의 문장은 일반적인 항공 용어로 만든 연습 문장입니다. 실제 비행에는 소속 학교와 항공기의 공식 체크리스트를 쓰세요.<br>
+사용한 공개 소프트웨어: <a href="https://github.com/ccoreilly/vosk-browser">vosk-browser</a> (Apache License 2.0), <a href="https://alphacephei.com/vosk/models">Vosk 영어 소형 모델</a> (Apache License 2.0). 음성은 이 기기 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
+
+<script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const LINES=[
+ ['BRAKES — SET','brakes set'],
+ ['FUEL SHUTOFF VALVE — ON','fuel shutoff valve on'],
+ ['CIRCUIT BREAKERS — CHECKED','circuit breakers checked'],
+ ['MIXTURE CONTROL — FULL RICH','mixture control full rich'],
+ ['THROTTLE — 1/4 INCH OPEN','throttle quarter inch open'],
+ ['CARBURETOR HEAT — OFF','carburetor heat off'],
+ ['FLASHING BEACON — ON','flashing beacon on'],
+ ['PRIMER — AS REQUIRED','primer as required'],
+ ['MASTER SWITCH — ON','master switch on'],
+ ['PROPELLER AREA — CLEAR','propeller area clear'],
+ ['IGNITION — START','ignition start'],
+ ['THROTTLE — 1000 RPM','throttle one thousand','throttle one thousand rpm','throttle ten hundred','throttle one zero zero zero'],
+ ['MAGNETOS — CHECKED / BOTH','magneto checked both','magneto check both','mags checked both'],
+ ['TRANSPONDER — ALT','transponder alt'],
+ ['"POWER SET"','power set'],
+ ['"AIRSPEED ALIVE"','airspeed alive'],
+ ['"ROTATE"','rotate'],
+ ['"POSITIVE RATE"','positive rate'],
+ ['DOWNWIND — POWER 2100','power twenty one hundred','power two thousand one hundred','power two one zero zero','downwind power twenty one hundred','downwind power two thousand one hundred','power twenty one hundred rpm','power two thousand one hundred rpm','downwind power two thousand one hundred rpm','downwind power twenty one hundred rpm'],
+ ['ABEAM — POWER 1700, FLAPS 10','power seventeen hundred flaps ten','power one thousand seven hundred flaps ten','power one seven zero zero flaps ten','a beam power seventeen hundred flaps ten','a beam power one thousand seven hundred flaps ten','power seventeen hundred rpm flaps ten','power one thousand seven hundred rpm flaps ten'],
+ ['"LEFT DOWNWIND RUNWAY 25"','left downwind runway two five','left downwind runway twenty five'],
+ ['"200 FEET, STABILIZED, CONTINUE"','two hundred feet stabilized continue','two zero zero feet stabilized continue']
+];
+let model=null,rec=null,ctx=null,stream=null,node=null,src=null,i=0;const R=[];
+const log=m=>{const l=$('log');l.textContent+=new Date().toLocaleTimeString()+'  '+m+'\n';l.scrollTop=l.scrollHeight;};
+const mode=()=>document.querySelector('input[name=mode]:checked').value;
+function show(){$('prog').textContent=`문장 ${i+1} / ${LINES.length}`;$('target').textContent=LINES[i][0];$('heard').textContent='—';$('verdict').textContent='';}
+function table(){$('res').innerHTML=LINES.map((l,k)=>{const r=R[k];return `<tr><td>${k+1}</td><td>${l[0]}</td><td>${r?esc(r.heard):''}</td><td>${r?(r.ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>'):''}</td><td>${r?r.n+'회':''}</td></tr>`;}).join('');}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UN={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
+function nums(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=>{if(cur!==null||tot){out.push(String(tot+(cur||0)));}cur=null;tot=0;dig=false;};
+  for(const w of ws){if(w in UN){const v=UN[w];if(cur!==null&&(dig||cur<10)&&v<10&&tot===0&&!(cur===0&&!dig&&false)){cur=cur*10+v;dig=true;}else if(cur!==null&&cur>=20&&cur%10===0&&v<10){cur+=v;}else if(cur!==null&&cur>=10&&v>=10&&tot===0){flush();cur=v;}else{cur=(cur||0)+v;}}
+    else if(w==='hundred'){cur=(cur||1)*100;dig=false;}else if(w==='thousand'){tot+=(cur||1)*1000;cur=0;dig=false;}else{flush();out.push(w);}}flush();return out;}
+const FILL=new Set(['rpm','downwind','a','beam','abeam','the','knots','[unk]']);
+const norm=s=>nums(s.toLowerCase().replace(/[^a-z\[\] ]/g,' ').split(/\s+/).filter(Boolean)).map(w=>w==='checked'?'check':w).filter(w=>!FILL.has(w)).join(' ');
+const tries=[];
+function makeRec(){if(!model||!ctx)return;if(rec){try{rec.remove();}catch(e){}}
+  const g=mode()==='grammar'?JSON.stringify([...new Set(LINES.flatMap(l=>l.slice(1)))].concat(['[unk]'])):undefined;
+  rec=g?new model.KaldiRecognizer(ctx.sampleRate,g):new model.KaldiRecognizer(ctx.sampleRate);
+  rec.setWords(true);
+  rec.on('partialresult',m=>{const p=m.result.partial;if(p)$('heard').textContent=p+' …';});
+  rec.on('result',m=>{const t=(m.result.text||'').trim();if(!t||t==='[unk]'){if(t)$('heard').textContent='(알아듣지 못함)';return;}onResult(t,m.result.result||[]);});
+  log('인식기 생성: '+(g?'목록 제한':'자유')+' 모드, '+ctx.sampleRate+'Hz');}
+function onResult(t,words){const wants=LINES[i].slice(1).map(norm);const want=wants[0];const got=norm(t);tries[i]=(tries[i]||0)+1;
+  const conf=words.length?words.reduce((a,w)=>a+(w.conf||0),0)/words.length:null;
+  const ok=wants.includes(got)||(mode()==='free'&&want.split(' ').every(w=>got.split(' ').includes(w)));
+  $('heard').textContent=t;$('verdict').innerHTML=ok?`<span class="ok">✓ 맞음</span>${conf!=null?' · 신뢰도 '+Math.round(conf*100)+'%':''}`:`<span class="bad">✗ 다른 문장으로 들림</span>`;
+  R[i]={heard:t,ok,conf,n:tries[i]};table();
+  if(ok)setTimeout(()=>{if(i<LINES.length-1){i++;show();}else $('verdict').innerHTML+=' · 끝까지 완료! 결과를 복사해 보내 주세요.';},900);}
+$('load').onclick=async()=>{$('load').disabled=true;const url=$('modelUrl').value;const t0=performance.now();
+  $('status').textContent='모델 내려받는 중… (처음엔 1분 이상 걸릴 수 있어요)';log('모델 요청: '+url);
+  const tick=setInterval(()=>{$('status').textContent=`모델 준비 중… ${((performance.now()-t0)/1000|0)}초`;},1000);
+  try{if(!window.Vosk)throw new Error('Vosk 라이브러리를 불러오지 못했습니다');model=await Vosk.createModel(url,0);
+    model.on('error',m=>log('모델 오류: '+m.error));
+    clearInterval(tick);$('status').textContent=`모델 준비 완료 (${((performance.now()-t0)/1000).toFixed(1)}초)`;log('모델 로드 완료');$('mic').disabled=false;}
+  catch(e){clearInterval(tick);$('status').textContent='모델 불러오기 실패';log('실패: '+(e&&e.message||e));$('load').disabled=false;}};
+$('mic').onclick=async()=>{
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;if(node)node.disconnect();if(src)src.disconnect();$('mic').textContent='② 마이크 켜기';$('mic').classList.remove('red');$('status').textContent='마이크 꺼짐';return;}
+  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
+    stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    makeRec();src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(4096,1,1);
+    node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let m=0;for(let k=0;k<d.length;k+=16)m=Math.max(m,Math.abs(d[k]));$('lvl').style.width=Math.min(100,m*140)+'%';
+      try{rec&&rec.acceptWaveform(e.inputBuffer);}catch(err){log('acceptWaveform 오류: '+err);}};
+    src.connect(node);node.connect(ctx.destination);
+    $('mic').textContent='■ 마이크 끄기';$('mic').classList.add('red');$('status').textContent='듣는 중 — 위 문장을 말해 보세요';log('마이크 시작');}
+  catch(e){$('status').textContent='마이크를 쓸 수 없음';log('마이크 오류: '+(e&&e.name)+' '+(e&&e.message||e));stream=null;}};
+document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{makeRec();});
+$('prev').onclick=()=>{if(i>0){i--;show();}};$('next').onclick=()=>{if(i<LINES.length-1){i++;show();}};
+$('reset').onclick=()=>{R.length=0;tries.length=0;i=0;show();table();};
+$('copy').onclick=async()=>{const txt=`모드: ${mode()} / ${navigator.userAgent}\n`+LINES.map((l,k)=>{const r=R[k];return `${k+1}. ${l[0]} | ${r?r.heard:'-'} | ${r?(r.ok?'O':'X'):'-'} | ${r?r.n+'회':''}`;}).join('\n')+'\n\n로그:\n'+$('log').textContent;
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됨 ✓';}catch(e){$('copy').textContent='복사 실패';}setTimeout(()=>$('copy').textContent='결과 복사',1500);};
+['log','warn','error'].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{o(...a);const m=a.map(x=>typeof x==='string'?x:'').join(' ');if(/vocabulary|Ignoring|WARN|ERROR|vosk/i.test(m))log('[엔진] '+m.slice(0,200));};});
+if(!window.isSecureContext)log('주의: HTTPS가 아니어서 마이크가 막힐 수 있습니다');
+if(!navigator.mediaDevices)log('주의: 이 브라우저는 마이크 API가 없습니다');
+show();table();log('페이지 준비됨');
+}
+</script>
+</body>
+</html>
