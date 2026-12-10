@@ -687,9 +687,9 @@ function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=Stri
   else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
   return [...out];}
 function voRefresh(force){if(!VO.model||!VO.ctx||!HF)return;const ph=voPhrases();const key=ph.join('|');if(!force&&key===VO.key)return;VO.key=key;
-  const old=VO.rec;try{const r=new VO.model.KaldiRecognizer(VO.ctx.sampleRate,JSON.stringify(ph.concat(['[unk]'])));
+  const old=VO.rec;try{const r=new VO.model.KaldiRecognizer(VO.ctx.sampleRate,JSON.stringify(ph.concat(['[unk]'])));try{r.setWords(true);}catch(e){}
     r.on('partialresult',m=>{const p=(m.result.partial||'').replace(/\[unk\]/g,'').trim();if(!HF||!p)return;hfPart=p;(location.hash==='#fly'?flyHear:hfHear)(hfBuf+' '+p.slice(hfSkip),false);});
-    r.on('result',m=>{const t=(m.result.text||'').replace(/\[unk\]/g,'').trim();const sk=hfSkip;hfSkip=0;hfPart='';if(!HF||!t)return;hfBuf+=' '+t.slice(sk);(location.hash==='#fly'?flyHear:hfHear)(hfBuf,true);});
+    r.on('result',m=>{const ws=m.result.result;const t=((ws&&ws.length)?ws.filter(w=>w.conf>=.6).map(w=>w.word).join(' '):(m.result.text||'')).replace(/\[unk\]/g,'').trim();const sk=hfSkip;hfSkip=0;hfPart='';if(!HF||!t)return;hfBuf+=' '+t.slice(sk);(location.hash==='#fly'?flyHear:hfHear)(hfBuf,true);});
     VO.rec=r;hfBuf='';hfSkip=0;hfPart='';}catch(e){console.error(e);}
   if(old)setTimeout(()=>{try{old.remove();}catch(e){}},300);}
 function micUI(state,msg){const on=state==='on';['micBtn','fMic'].forEach(id=>{const b=$(id);if(!b)return;b.hidden=false;b.classList.toggle('on',on);
@@ -714,7 +714,7 @@ function voStop(){HF=false;try{VO.stream&&VO.stream.getTracks().forEach(t=>t.sto
 const DICT={stop:()=>{voStop();return Promise.resolve();}};
 $('micBtn').onclick=()=>{if(HF)voStop();else voStart();};
 micUI('off');
-function hfHear(text,isFinal){const r=tryMatch(text);
+function hfHear(text,isFinal){if(!isFinal){$('heard').innerHTML=`듣는 중… <b class="cl">${esc(text.trim().slice(-80))}</b> <span class="muted">(말이 끝나면 채점)</span>`;return;}const r=tryMatch(text);
   if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;return;}
   $('heard').innerHTML=`듣는 중: <b class="cl">${esc(text.trim().slice(-80))}</b>`;
   if(isFinal&&hfBuf.length>160)hfBuf=hfBuf.slice(-80);}
@@ -731,13 +731,12 @@ const strip=t=>t.replace(/\bSTBY\b/g,'STANDBY').replace(/\bGND\b/g,'GROUND').rep
 const ALIAS={BREAKS:'BRAKES',BREAK:'BRAKES',MIXER:'MIXTURE',MIXTURES:'MIXTURE',FLOPS:'FLAPS',FLATS:'FLAPS',FLAP:'FLAPS',BOAT:'BOTH',BOATS:'BOTH',RICHE:'RICH',RIDGE:'RICH',LEEN:'LEAN',LINE:'LEAN',TRAIN:'TRIM',TRUM:'TRIM',STROBES:'STROBE',CHECK:'CHECKED',CHECKS:'CHECKED',CHECKT:'CHECKED',SATE:'SET',SAT:'SET',SETS:'SET',OF:'OFF',AWN:'ON',PRIMARY:'PRIMER',PRIMERS:'PRIMER',MAGNETO:'MAGNETOS',BEAKON:'BEACON',BEACONS:'BEACON',VALVES:'VALVE',BELT:'BELTS'};
 const lev=(a,b)=>{const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let pr=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t;}}return d[n];};
 const phon=w=>w.replace(/PH/g,'F').replace(/CK/g,'K').replace(/[CQ]/g,'K').replace(/Z/g,'S').replace(/X/g,'KS').replace(/(?!^)[AEIOUYHW]/g,'').replace(/(.)\1+/g,'$1');
-function tokEq(w,g){g=ALIAS[g]||g;if(g===w)return true;if(/\d/.test(w)||/\d/.test(g))return false;
-  if(w.length>=5&&g.length>=5&&g.slice(0,5)===w.slice(0,5))return true;
-  if(Math.min(w.length,g.length)>=4){if(phon(w)===phon(g))return true;if(1-lev(w,g)/Math.max(w.length,g.length)>=.72)return true;}
+function tokEq(w,g){g=ALIAS[g]||g;w=ALIAS[w]||w;if(g===w)return true;if(/\d/.test(w)||/\d/.test(g))return false;
+  if(Math.min(w.length,g.length)>=6&&1-lev(w,g)/Math.max(w.length,g.length)>=.85)return true;
   return false;}
 function frac(exp,G){const E=toks(exp);if(!E.length)return 1;return E.filter(w=>G.some(g=>tokEq(w,g))).length/E.length;}
-function score(it,got){const G=toks(got);const a=strip(it.a).split(' / ')[0];return {n:frac(strip(it.i),G),a:frac(a,G),na:toks(a).length};}
-const isOk=sc=>sc.n>=.5&&sc.a>=(sc.na<=2?.99:.66);
+function score(it,got){const G=toks(got);const a=strip(it.a).split(' / ')[0];return {n:frac(strip(it.i),G),a:frac(a,G),na:toks(a).length,ni:toks(strip(it.i)).length};}
+const isOk=sc=>sc.n>=(sc.ni<=3?.99:.75)&&sc.a>=(sc.na<=3?.99:.75);
 const SKIP=/\b(SKIP|PASS)\b|모르|패스|넘어/i;
 DB.alias=DB.alias||{};let pend='';
 const aliasOk=(it,text)=>{const G=toks(text);return (DB.alias[it.k]||[]).some(a=>{const A=toks(a);return A.length&&A.filter(w=>G.some(g=>tokEq(w,g))).length/A.length>=.8;});};
@@ -754,8 +753,8 @@ let kbBase=0,lastWrong=null;
 function recallAnswer(text){const s=byId[R.id],it=s.items[R.i];if(!it||!text.trim())return;
   const r=tryMatch(text);if(r==='no'){showVerdict(it,text,false);lastWrong={k:it.k,text};R.open=true;recallJudge(false);$('okSaid').disabled=false;pend='';}
   $('ans').value='';kbBase=0;}
-$('ans').addEventListener('input',()=>{const v=$('ans').value;if(v.length<kbBase)kbBase=0;const seg=v.slice(kbBase);
-  const r=tryMatch(seg);if(r==='ok'||r==='skip')kbBase=v.length;});
+let ansT=0;$('ans').addEventListener('input',()=>{clearTimeout(ansT);ansT=setTimeout(()=>{const v=$('ans').value;if(v.length<kbBase)kbBase=0;const seg=v.slice(kbBase);
+  const r=tryMatch(seg);if(r==='ok'||r==='skip')kbBase=v.length;},1500);});
 $('okSaid').onclick=()=>{const s=byId[R.id];
   if(pend&&s.items[R.i]){const it=s.items[R.i];(DB.alias[it.k]=DB.alias[it.k]||[]).push(pend.trim().slice(-60));DB.alias[it.k]=DB.alias[it.k].slice(-5);save();
     showVerdict(it,pend,true);toast('이 발음을 이 항목의 별칭으로 기억했어요.');pend='';hfBuf='';kbBase=$('ans').value.length;R.open=true;recallJudge(true);}
@@ -982,7 +981,7 @@ function fAdvance(ok){const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||F.busy||F.run)retur
   setTimeout(()=>{F.busy=false;if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
 let fKb=0;
 const alts=t=>String(t).split('||').map(s=>s.trim()).filter(Boolean);
-function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=6?1:0;
+function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=10?1:0;
   const dp=Array.from({length:n},()=>new Array(G.length+1).fill(0));
   for(let i=1;i<n;i++)for(let j=1;j<=G.length;j++)dp[i][j]=tokEq(E[i-1],G[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
   let best=0;for(let j=0;j<G.length;j++)if(tokEq(E[n-1],G[j]))best=Math.max(best,dp[n-1][j]+1);return best>=n-allow;}
@@ -990,8 +989,9 @@ function flyTry(text){if(F.run||F.busy||F.g<0)return 'none';const g=FG[F.g],ln=g
   if(SKIP.test(text)){fAdvance(false);return 'skip';}
   const G=toks(text);if(alts(fSub(ln[0])).some(a=>seqOk(toks(strip(a)),G))){fAdvance(true);return 'ok';}
   $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
-function flyHear(text,isFinal){const r=flyTry(text);if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;}}
-$('fAns').addEventListener('input',()=>{const v=$('fAns').value;if(v.length<fKb)fKb=0;const r=flyTry(v.slice(fKb));if(r==='ok'||r==='skip')fKb=v.length;});
+function flyHear(text,isFinal){if(!isFinal){if(!F.run&&!F.busy)$('fMsg').innerHTML=`듣는 중… <span class="cl">${esc(text.trim().slice(-60))}</span> <span class="muted">(말이 끝나면 채점)</span>`;return;}const r=flyTry(text);if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;}}
+let fAnsT=0;const fAnsGo=()=>{const v=$('fAns').value;if(v.length<fKb)fKb=0;const r=flyTry(v.slice(fKb));if(r==='ok'||r==='skip')fKb=v.length;};
+$('fAns').addEventListener('input',()=>{clearTimeout(fAnsT);fAnsT=setTimeout(fAnsGo,1500);});$('fAns').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(fAnsT);fAnsGo();}});
 $('fSaid').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(true);};
 $('fSkip').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(false);};
 $('fHint').onchange=fShow;
