@@ -678,7 +678,7 @@ function sayVariants(text){let t=text.toUpperCase().replace(/^- /,'').replace(/\
   t.split(/\s+/).filter(Boolean).forEach(w=>{let opts;if(/^\d+(\.\d+)?$/.test(w))opts=numSay(w);else if(w in OOV_SAY)opts=[OOV_SAY[w]];else opts=[w.toLowerCase()];
     const nx=[];parts.forEach(p=>opts.forEach(o=>nx.push(p.concat(o))));parts=nx.slice(0,8);});
   return parts.map(p=>p.join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);}
-function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];sayVariants(a+' '+b).forEach(x=>out.add(x));if(b)sayVariants(b).forEach(x=>out.add(x));};
+function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];sayVariants(a+' '+b).forEach(x=>out.add(x));if(b){sayVariants(b).forEach(x=>out.add(x));sayVariants(a).forEach(x=>out.add(x));}else{const w=a.replace(/[\d,]+/g,' ').replace(/\s+/g,' ').trim();if(w)sayVariants(w).forEach(x=>out.add(x));}};
   if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>add(fSub(l[1]),''));const nx=FG[F.g+1];if(nx&&nx.L[0])add(fSub(nx.L[0][1]),'');}}
   else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
   return [...out];}
@@ -730,8 +730,8 @@ function tokEq(w,g){g=ALIAS[g]||g;if(g===w)return true;if(/\d/.test(w)||/\d/.tes
   if(Math.min(w.length,g.length)>=4){if(phon(w)===phon(g))return true;if(1-lev(w,g)/Math.max(w.length,g.length)>=.72)return true;}
   return false;}
 function frac(exp,G){const E=toks(exp);if(!E.length)return 1;return E.filter(w=>G.some(g=>tokEq(w,g))).length/E.length;}
-function score(it,got){const G=toks(got);const a=strip(it.a).split(' / ')[0];return {n:frac(strip(it.i),G),a:frac(a,G)};}
-const isOk=sc=>sc.n>=.5&&sc.a>=.5;
+function score(it,got){const G=toks(got);const a=strip(it.a).split(' / ')[0];return {n:frac(strip(it.i),G),a:frac(a,G),na:toks(a).length};}
+const isOk=sc=>sc.n>=.5&&sc.a>=(sc.na<=2?.99:.66);
 const SKIP=/\b(SKIP|PASS)\b|모르|패스|넘어/i;
 DB.alias=DB.alias||{};let pend='';
 const aliasOk=(it,text)=>{const G=toks(text);return (DB.alias[it.k]||[]).some(a=>{const A=toks(a);return A.length&&A.filter(w=>G.some(g=>tokEq(w,g))).length/A.length>=.8;});};
