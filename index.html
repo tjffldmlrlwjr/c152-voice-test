@@ -175,7 +175,7 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
       </div>
       <div class="row voice">
         <button id="micBtn">🎙 음성 엔진 켜기</button>
-        <input id="ans" placeholder="음성 대신 직접 입력해도 됩니다" autocomplete="off" autocapitalize="characters">
+        <input id="ans" placeholder="직접 입력 (소리 내기 어려울 때) · Enter로 채점" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters">
         <button class="pri" id="ansGo">채점</button>
       </div>
       <div class="row" style="margin-top:8px">
@@ -358,7 +358,7 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
       </div>
       <div class="row voice">
         <button id="fMic">🎙 음성 엔진 켜기</button>
-        <input id="fAns" placeholder="음성 대신 직접 입력해도 됩니다" autocomplete="off">
+        <input id="fAns" placeholder="직접 입력 (소리 내기 어려울 때) · Enter로 채점" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="characters">
       </div>
       <div class="row" style="margin-top:8px">
         <button id="fSaid">✓ 말했어요 (정답 보고 진행)</button>
@@ -743,7 +743,7 @@ DB.alias=DB.alias||{};let pend='';
 const aliasOk=(it,text)=>{const G=toks(text);return (DB.alias[it.k]||[]).some(a=>{const A=toks(a);return A.length&&A.filter(w=>G.some(g=>tokEq(w,g))).length/A.length>=.8;});};
 function tryMatch(text){const s=byId[R.id],it=s.items[R.i];if(!it||!text.trim())return 'none';
   pend=text;$('okSaid').disabled=false;
-  if(/[가-힣]/.test(text)&&!SKIP.test(text)){$('heard').innerHTML='한글로 받아써졌어요. 키보드를 <b>English</b>로 바꾼 뒤(🌐) 🎤를 누르세요.';return 'no';}
+  if(/[가-힣]/.test(text)&&!SKIP.test(text)){$('heard').innerHTML='한글로 입력됐어요. 영어로 입력하거나 🎙 음성 엔진으로 말해 주세요.';return 'no';}
   if(aliasOk(it,text)){showVerdict(it,text,true);pend='';$('okSaid').disabled=true;R.open=true;recallJudge(true);return 'ok';}
   if(SKIP.test(text)){pend='';$('okSaid').disabled=true;showVerdict(it,text,false,'건너뜀');R.open=true;recallJudge(false);return 'skip';}
   if(isOk(score(it,text))){pend='';$('okSaid').disabled=true;showVerdict(it,text,true);R.open=true;recallJudge(true);if(R.i>=s.items.length){HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));}return 'ok';}
