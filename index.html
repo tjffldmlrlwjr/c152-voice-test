@@ -680,7 +680,7 @@ function sayVariants(text){let t=text.toUpperCase().replace(/^- /,'').replace(/\
     const nx=[];parts.forEach(p=>opts.forEach(o=>nx.push(p.concat(o))));parts=nx.slice(0,8);});
   return parts.map(p=>p.join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);}
 function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];const full=sayVariants(a+' '+b);full.forEach(x=>out.add(x));full.slice(0,2).forEach(x=>{const w=x.split(' ');for(let k=1;k<w.length;k++)out.add(w.slice(0,k).join(' '));});if(b){sayVariants(b).forEach(x=>out.add(x));sayVariants(a).forEach(x=>out.add(x));}else{const w=a.replace(/[\d,]+/g,' ').replace(/\s+/g,' ').trim();if(w)sayVariants(w).forEach(x=>out.add(x));}};
-  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>add(strip(fSub(l[0])),''));const nx=FG[F.g+1];if(nx&&nx.L[0])add(strip(fSub(nx.L[0][0])),'');}}
+  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>alts(fSub(l[0])).forEach(a=>add(strip(a),'')));const nx=FG[F.g+1];if(nx&&nx.L[0])alts(fSub(nx.L[0][0])).forEach(a=>add(strip(a),''));}}
   else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
   return [...out];}
 function voRefresh(force){if(!VO.model||!VO.ctx||!HF)return;const ph=voPhrases();const key=ph.join('|');if(!force&&key===VO.key)return;VO.key=key;
@@ -721,7 +721,7 @@ function words2num(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=
   for(const w of ws){if(w in UN){if(cur!==null&&(dig||cur<10)&&UN[w]<10&&tot===0){cur=cur*10+UN[w];dig=true;}else if(cur!==null&&UN[w]>=10&&cur%10===0&&cur>=20===false&&cur!==0){cur+=UN[w];}else if(cur!==null&&cur>=20&&cur%10===0&&UN[w]<10){cur+=UN[w];}else if(cur!==null&&cur<100&&tot===0&&UN[w]>=10&&cur>=10){flush();cur=UN[w];}else{cur=(cur||0)+UN[w];}}
     else if(w==='HUNDRED'){cur=(cur||1)*100;}else if(w==='THOUSAND'){tot+=(cur||1)*1000;cur=0;}else{flush();out.push(w);}}
   flush();return out;}
-const NATO={ALPHA:'A',ALFA:'A',BRAVO:'B',CHARLIE:'C',DELTA:'D',ECHO:'E',FOXTROT:'F',GOLF:'G',HOTEL:'H',INDIA:'I',JULIET:'J',KILO:'K',LIMA:'L',MIKE:'M',NOVEMBER:'N',OSCAR:'O',PAPA:'P',QUEBEC:'Q',ROMEO:'R',SIERRA:'S',TANGO:'T',UNIFORM:'U',VICTOR:'V',WHISKEY:'W',WHISKY:'W',XRAY:'X',YANKEE:'Y',ZULU:'Z'};
+const NATO={VEE:'V',EFF:'F',ALPHA:'A',ALFA:'A',BRAVO:'B',CHARLIE:'C',DELTA:'D',ECHO:'E',FOXTROT:'F',GOLF:'G',HOTEL:'H',INDIA:'I',JULIET:'J',KILO:'K',LIMA:'L',MIKE:'M',NOVEMBER:'N',OSCAR:'O',PAPA:'P',QUEBEC:'Q',ROMEO:'R',SIERRA:'S',TANGO:'T',UNIFORM:'U',VICTOR:'V',WHISKEY:'W',WHISKY:'W',XRAY:'X',YANKEE:'Y',ZULU:'Z'};
 const splitCs=w=>/^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$/.test(w)?(w.match(/\d+|[A-Z]/g)):[w];
 const toks=t=>words2num(t.toUpperCase().replace(/\bX\s*-?\s*RAY\b/g,'XRAY').replace(/,(?!\d)/g,' ').replace(/[^A-Z0-9,\/" ]/g,' ').split(/\s+/).flatMap(splitCs).map(w=>NATO[w]||w).join(' ').replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
 const strip=t=>t.replace(/\bSTBY\b/g,'STANDBY').replace(/\bGND\b/g,'GROUND').replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/".*?"/g,' ');
@@ -781,7 +781,7 @@ $('ladder').onclick=e=>{const td=e.target.closest('td.h');if(!td)return;ladOpen.
 $('ladHide').onchange=()=>{ladOpen.clear();renderLadder();};
 
 /* ---------- PATTERN FLIGHT ---------- */
-const FG=DATA.fg;
+const FG=DATA.fg;FG.forEach(g=>(g.L||[]).forEach(l=>{if(/^Flaps 10\b/i.test(l[0])&&!String(l[0]).includes('||')){l[0]="Below 85, flaps 10 || White arc, flaps 10 || Below V F E, flaps 10";l[2]="콜아웃 · 속도가 흰색 호 안(VFE 85 KIAS 이하)인지 확인하고 말한 뒤 플랩";}}));
 const FXY=DATA.fxy;
 let F={rw:'25',g:-1,l:0,dist:0,run:false,raf:0,hint:0,ok:0,skip:0,t0:0,gd:[],len:0,base:0};
 const fX=x=>F.rw==='07'?800-x:x;
@@ -814,27 +814,28 @@ const roPr=new ResizeObserver(()=>{if(location.hash==='#fly')fProf();});roPr.obs
 function fShow(){const g=FG[F.g];if(!g){return;}const ln=g.L[F.l];if(HF)voRefresh();
   if(!ln){$('fWhat').textContent=fSub(g.ph);$('fLine').textContent='';return;}
   $('fWhat').innerHTML=`<b>${esc(fSub(g.ph))}</b> · 지금 할 말 (${F.l+1}/${g.L.length}) · ${esc(ln[2])}`;
-  const full=fSub(ln[0]);$('fLine').textContent=$('fHint').checked?full.replace(/[A-Za-z]+/g,w=>w[0]+'·'.repeat(Math.min(w.length-1,5))):'?';
+  const AL=alts(fSub(ln[0])),full=AL[0];$('fLine').textContent=$('fHint').checked?AL.map(a=>a.replace(/[A-Za-z]+/g,w=>w[0]+'·'.repeat(Math.min(w.length-1,5)))).join('  /  '):(AL.length>1?'? (여러 표현 인정)':'?');
   $('fMsg').textContent='';}
 function fStat(){const t=F.t0?((performance.now()-F.t0)/1000|0):0;$('fStat').innerHTML=`<div>스스로 말함<b>${F.ok}</b></div><div>건너뜀<b>${F.skip}</b></div><div>경과<b>${t}s</b></div>`;}
 function fFly(){const target=F.gd[F.g+1];if(target==null){fEnd();return;}F.run=true;let last=performance.now();
   const step=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const sp=F.dist<F.gd[3]?45:F.dist>F.gd[13]?40:85;
     const red=matchMedia('(prefers-reduced-motion: reduce)').matches;F.dist=red?target:Math.min(target,F.dist+sp*dt);fPlace();
-    if(F.dist>=target){F.run=false;F.g++;F.l=0;fPlace();if(FG[F.g].L.length){fShow();if(TTS&&$('sayAns').checked){}}else fFly();return;}
+    if(F.dist>=target){F.run=false;F.g++;F.l=0;fPlace();if(FG[F.g].L.length){fShow();}else fFly();return;}
     F.raf=requestAnimationFrame(step);};F.raf=requestAnimationFrame(step);}
 function fEnd(){F.run=false;$('fWhat').innerHTML='<b>패턴 한 바퀴 완료</b>';$('fLine').textContent=`${F.ok}개 말함 · ${F.skip}개 건너뜀`;$('fMsg').textContent='처음부터 다시 하려면 ▶ 이륙 시작을 누르세요.';HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));fStat();}
 function fAdvance(ok){const g=FG[F.g],ln=g.L[F.l];if(!ln)return;ok?F.ok++:F.skip++;
-  $('fMsg').innerHTML=`${ok?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">정답</span>'} <b class="cl">${esc(fSub(ln[0]))}</b>`;
-  $('fLine').textContent=fSub(ln[0]);F.l++;fStat();$('fAns').value='';fKb=0;
+  $('fMsg').innerHTML=`${ok?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">정답</span>'} <b class="cl">${esc(alts(fSub(ln[0])).join('  /  '))}</b>`;
+  $('fLine').textContent=alts(fSub(ln[0])).join('  /  ');F.l++;fStat();$('fAns').value='';fKb=0;
   setTimeout(()=>{if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
 let fKb=0;
+const alts=t=>String(t).split('||').map(s=>s.trim()).filter(Boolean);
 function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=6?1:0;
   const dp=Array.from({length:n},()=>new Array(G.length+1).fill(0));
   for(let i=1;i<n;i++)for(let j=1;j<=G.length;j++)dp[i][j]=tokEq(E[i-1],G[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
   let best=0;for(let j=0;j<G.length;j++)if(tokEq(E[n-1],G[j]))best=Math.max(best,dp[n-1][j]+1);return best>=n-allow;}
 function flyTry(text){if(F.run||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
   if(SKIP.test(text)){fAdvance(false);return 'skip';}
-  const G=toks(text);if(seqOk(toks(strip(fSub(ln[0]))),G)){fAdvance(true);return 'ok';}
+  const G=toks(text);if(alts(fSub(ln[0])).some(a=>seqOk(toks(strip(a)),G))){fAdvance(true);return 'ok';}
   $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
 function flyHear(text,isFinal){const r=flyTry(text);if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;}}
 $('fAns').addEventListener('input',()=>{const v=$('fAns').value;if(v.length<fKb)fKb=0;const r=flyTry(v.slice(fKb));if(r==='ok'||r==='skip')fKb=v.length;});
