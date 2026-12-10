@@ -148,6 +148,7 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
         <button class="pri" id="learnNext">다음 단계 ▶</button>
         <button id="learnUndo" hidden>진행 기록 취소</button>
         <button class="tts" id="learnSpeak">🔊 읽어 주기</button>
+        <select class="tts" id="voiceSel" aria-label="읽어 주기 목소리" style="max-width:15em"></select>
         <span class="muted small" id="learnState"></span>
       </div>
     </div>
@@ -658,7 +659,20 @@ $('dataClear').onclick=()=>{if($('dataClear').dataset.c){try{localStorage.remove
 /* ---------- voice: on-device Vosk engine + browser TTS ---------- */
 const ttsClean=t=>t.replace(/1\/4"/g,'one quarter inch').replace(/KIAS/g,'knots').replace(/RPM/g,'R P M').replace(/°/g,' degrees').replace(/\bPF\+PM\b/,'P F and P M').replace(/[\/+]/g,', ').replace(/^- /,'').replace(/\[[^\]]*\]/g,'');
 const ln=t=>({text:ttsClean(t)});
-const speak=arr=>{try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();(Array.isArray(arr)?arr:[arr]).forEach(x=>{const u=new SpeechSynthesisUtterance(typeof x==='string'?x:x.text);u.lang='en-US';u.rate=.95;ss.speak(u);});}catch(e){}};
+const SPKB=['learnSpeak','pSpeak'];let spkOn=false,spkBtn=null,spkGen=0;
+const spkUI=()=>SPKB.forEach(id=>{const b=$(id);if(!b)return;const on=spkOn&&spkBtn===id;b.textContent=on?'■ 멈춤':(id==='pSpeak'?'🔊 듣기':'🔊 읽어 주기');b.classList.toggle('red',on);});
+const spkToggle=(id,fn)=>{if(spkOn&&spkBtn===id){spkStop();return;}fn();spkBtn=id;spkUI();};
+const vSave=v=>{try{localStorage.setItem('c152_voice',v);}catch(e){}},vLoad=()=>{try{return localStorage.getItem('c152_voice')||'';}catch(e){return '';}};
+let VOICES=[];
+const vScore=v=>(/natural|neural|premium|enhanced|online/i.test(v.name)?4:0)+(/google us english|samantha|ava|allison|zoe|evan|nathan|siri|aria|jenny|guy/i.test(v.name)?2:0)+(/en[-_]US/i.test(v.lang)?1:0)+(v.localService?0:1);
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)).sort((a,b)=>vScore(b)-vScore(a));}catch(e){VOICES=[];}
+  const sel=$('voiceSel');if(!sel)return;const cur=vLoad();sel.innerHTML='<option value="">자동 (가장 자연스러운 목소리)</option>'+VOICES.map(v=>`<option value="${esc(v.name)}"${v.name===cur?' selected':''}>${esc(v.name)} · ${esc(v.lang)}</option>`).join('');}
+const pickVoice=()=>{const n=vLoad();return VOICES.find(v=>v.name===n)||VOICES[0]||null;};
+const speak=arr=>{try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const g=++spkGen;const list=(Array.isArray(arr)?arr:[arr]);const v=pickVoice();
+  list.forEach((x,i)=>{const u=new SpeechSynthesisUtterance(typeof x==='string'?x:x.text);u.lang=v?v.lang:'en-US';if(v)u.voice=v;u.rate=.95;
+    if(i===list.length-1)u.onend=u.onerror=()=>{if(g===spkGen){spkOn=false;spkUI();}};ss.speak(u);});spkOn=true;spkBtn=null;spkUI();}catch(e){}};
+const spkStop=()=>{spkGen++;try{speechSynthesis.cancel();}catch(e){}spkOn=false;spkUI();};
+if('speechSynthesis' in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',loadVoices);}catch(e){speechSynthesis.onvoiceschanged=loadVoices;}}
 if('speechSynthesis' in window)document.body.classList.add('has-tts');
 let HF=false,hfBuf='',hfSkip=0,hfPart='';
 const MODEL_URL='https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz';
@@ -772,8 +786,9 @@ $('paceBtn').onclick=()=>{if(paceT){paceStop();return;}$('paceBtn').textContent=
 $('recallBad').addEventListener('click',()=>{if(paceT){clearTimeout(paceT);paceT=setTimeout(paceStep,600);}});
 $('ansGo').onclick=()=>recallAnswer($('ans').value.slice(kbBase));
 $('ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();recallAnswer($('ans').value.slice(kbBase));}});
-$('learnSpeak').onclick=()=>{const s=byId[L.id];speak([ln(s.name+' checklist.'),...s.lines.filter(l=>l.t!=='note').map(l=>ln(l.t==='cond'?l.x:l.i+'. '+l.a+'.'))]);};
-$('pSpeak').onclick=()=>{const p=PST[PT.i];speak([ln(p.n.replace(/^\d\. /,'')+'.'),...p.it.map(t=>ln(t+'.')),...($('pCall').textContent.startsWith('(')?[]:[ln($('pCall').textContent)])]);};
+$('learnSpeak').onclick=()=>spkToggle('learnSpeak',()=>{const s=byId[L.id];speak([ln(s.name+' checklist.'),...s.lines.filter(l=>l.t!=='note').map(l=>ln(l.t==='cond'?l.x:l.i+'. '+l.a+'.'))]);});
+$('voiceSel').onchange=()=>{vSave($('voiceSel').value);if(spkOn)spkStop();};
+$('pSpeak').onclick=()=>spkToggle('pSpeak',()=>{const p=PST[PT.i];speak([ln(p.n.replace(/^\d\. /,'')+'.'),...p.it.map(t=>ln(t+'.')),...($('pCall').textContent.startsWith('(')?[]:[ln($('pCall').textContent)])]);});
 
 /* ---------- pattern ladder ---------- */
 const LAD=DATA.lad;
