@@ -3,154 +3,856 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>체크리스트 음성 인식 테스트</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>C152 체크리스트 트레이너</title>
+<meta name="apple-mobile-web-app-title" content="C152 트레이너">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#eef1f3,#131619);--card:light-dark(#fff,#1f2428);--ink:light-dark(#14181c,#e8ecef);--mute:light-dark(#5b646c,#9aa4ad);--rule:light-dark(#d3d8dc,#343a40);--g:#1f8a3b;--r:#d3262c;--b:#2f7fd0;--y:#f0bf2a}
+/* VOICE everyday study tool, calm and exact
+   IDEA the school's laminated checklist card (green/red/yellow header bars) beside a C152 panel
+   PICTURE the working card or panel itself, at the top of each mode
+   COLOUR charcoal panel ground, card white, checklist green / emergency red / cruise blue / landing yellow
+   TYPE Barlow Condensed for checklist lines, Noto Sans KR for Korean text
+   LAYOUT mode bar, then the active trainer full width; phone stacks card above controls */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#141719);--panel:light-dark(#2a2f34,#1d2125);--card:light-dark(#ffffff,#22272c);--ink:light-dark(#15191d,#e8ebee);--mute:light-dark(#5b646c,#9aa4ad);--rule:light-dark(#d3d8dc,#343a40);--g:#1f8a3b;--r:#d3262c;--b:#2f7fd0;--y:#f0bf2a;--ok:#1f8a3b;--bad:#d3262c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,system-ui,"Noto Sans KR",sans-serif;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 32px max(16px,env(safe-area-inset-left))}
-h1{font-size:26px;margin:0 0 4px;line-height:1.15}
-.muted{color:var(--mute)}.small{font-size:14px}
-.card{background:var(--card);border:1px solid var(--rule);border-radius:12px;padding:14px 16px;margin:12px 0}
-button,select{font:inherit;color:inherit;min-height:46px;border-radius:10px;border:1px solid var(--rule);background:var(--card);padding:8px 14px;touch-action:manipulation}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.cl{font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.01em}
+button,input,select{font:inherit;color:inherit}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;cursor:pointer;min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:8px 14px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--b);outline-offset:2px}
 button.pri{background:var(--g);border-color:var(--g);color:#fff;font-weight:700}
 button.red{background:var(--r);border-color:var(--r);color:#fff;font-weight:700}
-button:disabled{opacity:.5}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw,env(safe-area-inset-right,0px)) 0 max(16px,3vw,env(safe-area-inset-left,0px))}
+@media(hover:none){.kbd{display:none}}
+.muted{color:var(--mute)}.small{font-size:14px}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.target{font:700 28px/1.2 "Arial Narrow",system-ui,sans-serif;letter-spacing:.01em;margin:6px 0}
-.heard{font:600 20px/1.3 ui-monospace,Menlo,monospace;min-height:1.4em;word-break:break-word}
-.ok{color:var(--g)}.bad{color:var(--r)}
-.meter{height:10px;background:var(--rule);border-radius:5px;overflow:hidden;margin-top:8px}.meter i{display:block;height:100%;width:0;background:var(--g);transition:width .08s}
-table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--rule);padding:6px 4px;text-align:left;vertical-align:top}
-th{color:var(--mute);font-weight:500}
-#log{font:12px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:180px;overflow:auto;color:var(--mute)}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<h1>체크리스트 음성 인식 테스트</h1>
-<p class="muted small">아이폰 안에서 직접 소리를 인식합니다. 받아쓰기를 거치지 않고, 아래 목록에 있는 문장 중 무엇을 말했는지만 고르게 제한해 둡니다.</p>
 
-<div class="card">
-  <div class="row">
-    <label for="modelUrl" class="small muted">모델</label>
-    <select id="modelUrl" style="flex:1 1 14em">
-      <option value="https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz">영어 소형 모델 (외부, 약 40MB)</option>
-      <option value="model.tar.gz">같은 폴더의 model.tar.gz</option>
-    </select>
+<style>
+header{background:var(--panel);color:#eef1f3;padding:max(18px,env(safe-area-inset-top,0px)) 0 0}
+header h1{font:700 clamp(28px,4vw,40px)/1.05 "Barlow Condensed",sans-serif;margin:0 0 4px;letter-spacing:-.01em}
+header p{margin:0 0 14px;color:#b9c2ca;font-size:14px}
+nav.modes{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+nav.modes a{flex:none;color:#cfd6dc;text-decoration:none;padding:10px 14px;border-radius:8px 8px 0 0;font-weight:500;font-size:15px}
+nav.modes a[aria-current=true]{background:var(--bg);color:var(--ink);font-weight:700}
+@media(max-width:600px){header h1{font-size:26px}header p{font-size:12px;margin-bottom:10px}nav.modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;padding-bottom:10px}nav.modes a{border-radius:8px;text-align:center;padding:10px 2px;font-size:14px;background:#383e44}nav.modes a[aria-current=true]{background:#fff;color:#15191d}}
+</style>
+<header>
+  <div class="wrap">
+    <h1>Cessna 152 체크리스트 트레이너</h1>
+    <p>개인 학습용 · 내용은 이 기기에 불러온 체크리스트 데이터 기준 · 음성은 기기 안에서만 처리</p>
+    <nav class="modes" id="modes">
+      <a href="#learn">외우기</a><a href="#recall">순서 회상</a><a href="#quiz">빈칸 퀴즈</a><a href="#cockpit">조종석 플로우</a><a href="#drill">비상 드릴</a><a href="#pattern">트래픽 패턴</a><a href="#fly">패턴 비행</a><a href="#source">원문</a>
+    </nav>
   </div>
-  <div class="row" style="margin-top:10px">
-    <button class="pri" id="load">① 모델 불러오기</button>
-    <button id="mic" disabled>② 마이크 켜기</button>
-    <span class="small muted" id="status">대기 중</span>
+</header>
+
+<style>
+main{padding:20px 0 48px}
+.sec{display:none}.sec.on{display:block}
+.picker{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.picker button{flex:none;min-height:38px;padding:4px 12px;font:600 15px/1 "Barlow Condensed",sans-serif;display:flex;gap:6px;align-items:center}
+.picker button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.picker .dot{width:8px;height:8px;border-radius:50%;background:var(--rule)}
+.picker .dot.s1{background:var(--y)}.picker .dot.s4{background:var(--ok)}
+.picker .grp{flex:none;align-self:center;font-size:13px;color:var(--mute);padding:0 4px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.card h2{margin:0;padding:8px 14px;font:700 20px/1.2 "Barlow Condensed",sans-serif;color:#fff;background:var(--g);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.card h2.e{background:var(--r)}.card h2.bl{background:var(--b)}.card h2.yl{background:var(--y);color:#1b1b1b}.card h2.k{background:#22272c}
+.card h2 small{font:500 14px "Noto Sans KR",sans-serif;opacity:.9}
+.ln{display:flex;gap:6px;align-items:baseline;padding:7px 14px;border-top:1px solid var(--rule);font:600 18px/1.25 "Barlow Condensed",sans-serif}
+.ln .it{flex:0 1 auto}.ln .dots{flex:1 1 20px;border-bottom:2px dotted var(--rule);transform:translateY(-4px)}
+.ln .ac{flex:0 1 auto;text-align:right;color:var(--b)}
+.ln.cond{font:700 16px "Noto Sans KR",sans-serif;color:var(--mute);background:color-mix(in srgb,var(--rule) 30%,transparent)}
+.ln.note{font:500 14px/1.45 "Noto Sans KR",sans-serif;color:var(--mute)}
+.ln.chunk{border-top:6px solid var(--bg)}
+.ln.flow{box-shadow:inset 4px 0 0 var(--r)}
+.hid{background:var(--rule);color:transparent!important;border-radius:4px;user-select:none;min-width:5em;display:inline-block}
+.ln.tap{cursor:pointer}
+.badge{display:inline-block;font:600 12px "Noto Sans KR",sans-serif;padding:2px 8px;border-radius:99px;background:var(--r);color:#fff;vertical-align:middle}
+.tip{border-left:4px solid var(--b);background:var(--card);padding:10px 14px;border-radius:0 8px 8px 0;font-size:15px;margin:12px 0}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.stages{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.stages button[aria-pressed=true]{background:var(--b);border-color:var(--b);color:#fff;font-weight:700}
+.big{font:700 clamp(26px,4vw,38px)/1.1 "Barlow Condensed",sans-serif}
+.meter{height:8px;background:var(--rule);border-radius:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--g)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:8px}
+.opts button{text-align:left;font:600 18px/1.25 "Barlow Condensed",sans-serif;min-height:52px}
+.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:8px;margin:12px 0}
+.stat div{background:var(--card);border:1px solid var(--rule);border-radius:8px;padding:8px 12px}
+.stat b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font:600 18px "Barlow Condensed",sans-serif;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;z-index:9}
+.toast.on{opacity:1}
+.tts{display:none}.has-tts .tts{display:inline-flex}
+.voice{margin-top:12px}
+.voice input{min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 12px;flex:1 1 14em;font-size:16px}
+@media(max-width:760px){.rcCtl{order:-1}}
+#fMic.on,#micBtn.on{background:var(--r);color:#fff;border-color:var(--r)}
+.ladder td.h{cursor:pointer}.ladder .hid{min-width:3.5em}
+table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
+.ladder td:last-child{min-width:14em}
+.ladder th,.ladder td{border-top:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+.ladder th{font-size:13px;color:var(--mute);font-weight:500}
+.ladder td.n{font:700 18px 'Barlow Condensed',sans-serif;white-space:nowrap}
+</style>
+<style>
+#importBox{display:none;padding:20px 0 40px}
+.nodata #importBox,.showimp #importBox{display:block}
+.nodata main,.nodata nav.modes{display:none}
+#impTxt{width:100%;height:150px;border-radius:10px;border:1px solid var(--rule);background:var(--card);color:var(--ink);padding:10px;font:13px ui-monospace,monospace}
+</style>
+<section id="importBox" class="wrap">
+  <div class="card" style="padding:16px 18px">
+    <h2 style="all:unset;display:block;font:700 24px 'Barlow Condensed',sans-serif;margin-bottom:6px">체크리스트 데이터 붙여넣기</h2>
+    <p class="small" style="margin:0 0 10px">이 앱은 체크리스트 내용을 담고 있지 않습니다. 직접 가진 데이터를 한 번 붙여 넣으면 <b>이 기기 브라우저 안에만</b> 저장되고, 어디로도 전송되지 않습니다.</p>
+    <ol class="small" style="margin:0 0 10px;padding-left:20px"><li>Claude의 체크리스트 앱에서 <b>원문</b> 탭 → <b>데이터 복사</b></li><li>아래 칸에 붙여 넣고 <b>저장</b></li></ol>
+    <textarea id="impTxt" placeholder="여기에 붙여 넣기"></textarea>
+    <div class="row" style="margin-top:10px"><button id="impPaste">클립보드에서 붙여넣기</button><button class="pri" id="impGo">저장</button><button id="impCancel">닫기</button></div>
+    <p class="small" id="impMsg" style="color:var(--bad);min-height:1.4em"></p>
   </div>
-  <div class="meter"><i id="lvl"></i></div>
-  <div class="row small" style="margin-top:10px">
-    <label><input type="radio" name="mode" value="grammar" checked> 목록 제한 모드(추천)</label>
-    <label><input type="radio" name="mode" value="free"> 자유 인식 모드(비교용)</label>
-  </div>
-</div>
-
-<div class="card">
-  <div class="muted small" id="prog">문장 1 / 1</div>
-  <div class="target" id="target"></div>
-  <div class="muted small">들린 말</div>
-  <div class="heard" id="heard">—</div>
-  <div class="small" id="verdict" style="min-height:1.5em"></div>
-  <div class="row" style="margin-top:8px">
-    <button id="prev">◀ 이전</button><button id="next">다음 ▶</button><button id="reset">결과 지우기</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="row" style="justify-content:space-between"><b>결과</b><button id="copy">결과 복사</button></div>
-  <p class="small muted" style="margin:4px 0 8px">이 표를 복사해서 Claude에게 보내 주시면 엔진을 계속 쓸지 판단하겠습니다.</p>
-  <div style="overflow-x:auto"><table><thead><tr><th>#</th><th>목표 문장</th><th>들린 말</th><th>결과</th><th>시도</th></tr></thead><tbody id="res"></tbody></table></div>
-</div>
-
-<div class="card"><b class="small">진단 로그</b><div id="log"></div></div>
-<p class="small muted">개인 학습용 테스트 페이지입니다. 특정 비행학교·제조사와 관계없으며, 목록의 문장은 일반적인 항공 용어로 만든 연습 문장입니다. 실제 비행에는 소속 학교와 항공기의 공식 체크리스트를 쓰세요.<br>
-사용한 공개 소프트웨어: <a href="https://github.com/ccoreilly/vosk-browser">vosk-browser</a> (Apache License 2.0), <a href="https://alphacephei.com/vosk/models">Vosk 영어 소형 모델</a> (Apache License 2.0). 음성은 이 기기 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
-
-<script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
+</section>
 <script>
-{
+(function(){let d=null;try{d=JSON.parse(localStorage.getItem('c152_data_v1')||'null');}catch(e){}
+  if(d&&d.app==='c152-trainer'&&Array.isArray(d.secs)&&d.secs.length)window.__C152DATA=d;else document.documentElement.classList.add('nodata');
+  const $=id=>document.getElementById(id);
+  $('impCancel').onclick=()=>document.documentElement.classList.remove('showimp');
+  $('impPaste').onclick=async()=>{try{$('impTxt').value=await navigator.clipboard.readText();}catch(e){$('impMsg').textContent='클립보드를 읽지 못했어요. 칸을 길게 눌러 직접 붙여 넣으세요.';}};
+  $('impGo').onclick=()=>{let j;try{j=JSON.parse($('impTxt').value.trim());}catch(e){j=null;}
+    if(!j||j.app!=='c152-trainer'||!Array.isArray(j.secs)||!j.secs.length){$('impMsg').textContent='형식이 맞지 않아요. Claude 앱의 "데이터 복사"로 복사한 내용을 그대로 붙여 넣으세요.';return;}
+    try{localStorage.setItem('c152_data_v1',JSON.stringify(j));}catch(e){$('impMsg').textContent='저장하지 못했어요. 사파리 개인정보 보호 모드라면 일반 모드로 열어 주세요.';return;}
+    location.reload();};
+})();
+</script>
+<main class="wrap">
+
+<!-- LEARN -->
+<section class="sec" id="s-learn">
+  <div class="picker" id="learnPick"></div>
+  <div class="grid2">
+    <div>
+      <div class="stages" id="stageBtns"></div>
+      <div class="card" id="learnCard"></div>
+      <div class="row" style="margin-top:12px">
+        <button id="learnPrev">◀ 이전 단계</button>
+        <button class="pri" id="learnNext">다음 단계 ▶</button>
+        <button id="learnUndo" hidden>진행 기록 취소</button>
+        <button class="tts" id="learnSpeak">🔊 읽어 주기</button>
+        <span class="muted small" id="learnState"></span>
+      </div>
+    </div>
+    <div>
+      <div class="tip"><b>외우는 순서</b><br>① 읽기: 소리 내 읽으며 손으로 해당 스위치를 짚습니다(체어 플라잉).<br>② 동작 가리기: 항목만 보고 동작을 말한 뒤 탭해서 확인합니다.<br>③ 첫 글자만: 항목 첫 글자를 단서로 줄 전체를 말합니다.<br>④ 전부 가리기: 처음부터 끝까지 말하고 한 줄씩 확인합니다.<br>회색 줄 간격은 4개씩 묶음입니다. 한 번에 한 묶음만 외우세요.</div>
+      <div class="tip" style="border-color:var(--r)"><b>SOP 기준</b><br><b>Do/Verify</b>: 외워 둔 순서(플로우)대로 먼저 손으로 다 조작하고, 그다음 체크리스트를 보며 빠진 게 없는지 눈으로 확인합니다. 플로우만 하고 체크리스트 확인을 건너뛰면 안 됩니다.<br><b>Read/Do</b>: 체크리스트를 한 줄 읽고 그 조작을 하고, 다음 줄로 넘어갑니다. 외부점검·Abnormal 체크리스트는 이 방식입니다.<br><span class="badge">플로우</span> 체크리스트 전체를 외우는 게 아니라, 원본에 점선·빨간 상자로 표시된 시간이 급한 항목만 외웁니다(Engine Start 후반부, Below the Line).<br>PPL 1단계에서는 Read/Do로 해도 되지만, 과정 종료 시험·체크라이드 전까지는 Do/Verify를 할 수 있어야 합니다.</div>
+      <div class="tip" style="border-color:var(--y)" id="objTip"></div>
+    </div>
+  </div>
+</section>
+
+<!-- RECALL -->
+<section class="sec" id="s-recall">
+  <div class="picker" id="recallPick"></div>
+  <div class="grid2">
+    <div class="card" id="recallCard"></div>
+    <div class="rcCtl">
+      <div class="big" id="recallQ"></div>
+      <p class="muted" id="recallHint">다음 항목을 소리 내 말한 뒤 확인하세요.<span class="kbd"> 단축키: Space 확인, J 맞음, K 틀림</span></p>
+      <div class="row">
+        <button class="pri" id="recallShow">확인<span class="kbd"> (Space)</span></button>
+        <button id="recallOk" disabled>맞음<span class="kbd"> (J)</span></button>
+        <button class="red" id="recallBad" disabled>틀림<span class="kbd"> (K)</span></button>
+        <button id="recallRestart">처음부터</button>
+      </div>
+      <div class="row voice">
+        <button id="micBtn">🎙 음성 엔진 켜기</button>
+        <input id="ans" placeholder="음성 대신 직접 입력해도 됩니다" autocomplete="off" autocapitalize="characters">
+        <button class="pri" id="ansGo">채점</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="okSaid" disabled>✓ 이렇게 말한 게 맞아요</button>
+        <button id="paceBtn">⏱ 자동 넘김 모드</button>
+        <select id="paceSec" aria-label="넘김 간격" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px"><option value="2">2초</option><option value="3" selected>3초</option><option value="4">4초</option><option value="6">6초</option></select>
+      </div>
+      <p class="small muted" id="heard">🎙 음성 엔진을 켜면 계속 듣다가 맞히면 다음으로 넘어갑니다. 처음 한 번은 모델(약 40MB)을 내려받아요. 모르면 "skip"이라고 말하세요. 발음 팁: magneto는 "맥-니-토우", abeam은 "어-빔".</p>
+      <label class="small row tts"><input type="checkbox" id="sayAns"> 정답을 소리로 듣기</label>
+      <div class="stat" id="recallStat"></div>
+    </div>
+  </div>
+</section>
+
+<!-- QUIZ -->
+<section class="sec" id="s-quiz">
+  <div class="row" style="margin-bottom:12px">
+    <label for="quizScope" class="small muted">범위</label>
+    <select id="quizScope" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px"></select>
+    <label class="small row"><input type="checkbox" id="quizWeak"> 틀린 항목 위주로</label>
+  </div>
+  <div class="card" style="padding:16px 18px">
+    <div class="muted small" id="quizSec"></div>
+    <div class="big" id="quizQ" style="margin:6px 0 14px"></div>
+    <div class="opts" id="quizOpts"></div>
+    <p class="small muted" id="quizExp" style="min-height:1.5em"></p>
+    <button class="pri" id="quizNext">다음 문제</button>
+  </div>
+  <div class="stat" id="quizStat"></div>
+</section>
+
+<!-- COCKPIT -->
+<style>
+.cockpit{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,330px);gap:16px;align-items:start}
+@media(max-width:860px){.cockpit{grid-template-columns:minmax(0,1fr)}}
+.panelbox{background:#1b1e21;border-radius:12px;padding:8px}
+#panel{width:100%;height:auto;display:block}
+#panel .ctl{cursor:pointer}
+#panel .ctl:hover>*:first-child{stroke:#ffd34d;stroke-width:3}
+#panel text{font-family:"Barlow Condensed",sans-serif;fill:#e6e9ec;pointer-events:none}
+#panel .lab{font-size:13px;fill:#aeb7bf}
+#panel .hit>*:first-child{stroke:#3ddc6b!important;stroke-width:4!important}
+#panel .miss>*:first-child{stroke:#ff4b4b!important;stroke-width:4!important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chips button{min-height:40px;font:600 15px "Barlow Condensed",sans-serif;background:#2a2f34;color:#e6e9ec;border-color:#3a4046}
+.chips button.say{background:var(--b);border-color:var(--b);flex:1 1 100%;font-size:17px}
+.flowlist{max-height:520px;overflow:auto}
+.panelbox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.swipe{display:none}
+@media(max-width:860px){.ckside{display:contents}.ckstat{order:-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.18)}.ckstat .big{font-size:22px}}
+@media(max-width:700px){#panel{width:720px;max-width:none}.swipe{display:block}}
+</style>
+<section class="sec" id="s-cockpit">
+  <div class="row" style="margin-bottom:10px">
+    <select id="ckSec" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px"></select>
+    <label class="small row"><input type="checkbox" id="ckShow"> 다음 항목 미리 보기</label>
+    <button id="ckReset">처음부터</button>
+  </div>
+  <div class="cockpit">
+    <div>
+      <p class="small muted swipe" style="margin:0 0 6px">계기판을 좌우로 밀어서 보세요 ↔</p><div class="panelbox"><svg id="panel" viewBox="0 0 1000 600" role="img" aria-label="Cessna 152 계기판 단순화 그림"></svg></div>
+      <div class="chips" id="cabinChips"></div>
+      <p class="small muted">단순화한 연습용 배치입니다. 실제 기체(기번)마다 스위치 위치와 계기 구성이 다르니 첫 비행 전 해당 기체 사진으로 맞춰 보세요.</p>
+    </div>
+    <div class="ckside">
+      <div class="card ckstat" style="padding:12px 14px;margin-bottom:10px">
+        <div class="muted small" id="ckProg"></div>
+        <div class="big" id="ckNext" style="margin:4px 0"></div>
+        <div class="small" id="ckMsg" style="min-height:1.5em"></div>
+        <div class="meter" style="margin-top:8px"><i id="ckBar" style="width:0"></i></div>
+      </div>
+      <div class="card flowlist" id="ckList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- DRILL -->
+<section class="sec" id="s-drill">
+  <div class="grid2">
+    <div>
+      <div class="row" style="margin-bottom:10px">
+        <select id="drSel" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px"></select>
+        <button class="red" id="drGo">무작위 비상 시작</button>
+      </div>
+      <div class="card" style="padding:16px 18px">
+        <div class="row" style="justify-content:space-between"><span class="muted small" id="drStep"></span><span class="big" id="drTime" style="white-space:nowrap">0.0s</span></div>
+        <div class="big" id="drName" style="color:var(--r);margin:4px 0 12px"></div>
+        <div class="opts" id="drOpts"></div>
+        <p class="small muted" id="drMsg"></p>
+      </div>
+      <div class="stat" id="drStat"></div>
+    </div>
+    <div class="card" id="drList"></div>
+  </div>
+</section>
+
+<!-- PATTERN -->
+<style>
+.pat{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.pat{grid-template-columns:minmax(0,1fr)}}
+.map{background:light-dark(#dfe7da,#1a221d);border-radius:12px;overflow:hidden}
+#pmap{width:100%;height:auto;display:block}
+#pmap text{font-family:"Barlow Condensed",sans-serif;paint-order:stroke;stroke:light-dark(#dfe7da,#1a221d);stroke-width:4px}
+.st{cursor:pointer}
+.call{background:#1d2125;color:#e9eef2;border-radius:8px;padding:10px 12px;font:600 17px/1.35 "Barlow Condensed",sans-serif;margin:8px 0}
+.facts{columns:2 18em;column-gap:24px;font-size:15px}
+.facts li{break-inside:avoid;margin-bottom:6px}
+</style>
+<section class="sec" id="s-pattern">
+  <div class="row" style="margin-bottom:10px">
+    <div class="row" role="group" aria-label="활주로">
+      <button id="rw25" aria-pressed="true">RWY 25 (좌선회)</button>
+      <button id="rw07" aria-pressed="false">RWY 07 (우선회)</button>
+    </div>
+    <label for="cs" class="small muted">콜사인</label>
+    <input id="cs" value="Cessna 1234X" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px;width:12em">
+    <label class="small row"><input type="checkbox" id="patHide" checked> 할 일 가리기</label>
+  </div>
+  <div class="pat">
+    <div class="map"><svg id="pmap" viewBox="0 0 800 470" role="img" aria-label="공항 트래픽 패턴 도식"></svg></div>
+    <div>
+      <div class="card">
+        <h2 class="k" id="pTitle"></h2>
+        <div id="pItems"></div>
+        <div style="padding:10px 14px">
+          <div class="muted small">CTAF 122.7 교신 예</div>
+          <div class="call" id="pCall"></div>
+          <div class="small muted" id="pCallout"></div>
+          <div class="row" style="margin-top:10px">
+            <button class="tts" id="pSpeak">🔊 듣기</button><button id="pPrev">◀ 이전</button><button class="pri" id="pNext">다음 지점 ▶</button><button id="pQuiz">이 지점 퀴즈</button>
+          </div>
+          <div class="opts" id="pOpts" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px;padding:6px 18px 12px">
+    <div class="row" style="justify-content:space-between"><h3 style="font:700 22px 'Barlow Condensed',sans-serif;margin:10px 0">패턴 숫자 외우기 표</h3><label class="small row"><input type="checkbox" id="ladHide"> 칸 가리기(탭해서 확인)</label></div>
+    <p style="margin:0 0 8px">보통 <b>코너를 돌 때마다 파워는 내리고 플랩은 늘어납니다.</b> 표의 파워·속도·플랩 숫자를 먼저 외우세요.</p>
+    <div class="scroll"><table class="ladder" id="ladder"></table></div><p class="small muted swipe" style="margin:4px 0 0">표를 좌우로 밀어서 보세요 ↔</p>
+    <div class="tip" style="margin-top:12px"><b>외우는 방법</b><br>① <b>숫자 사다리부터:</b> 위 표의 파워·플랩·속도만 먼저 외웁니다. 파워 숫자와 플랩 각도를 순서대로 소리 내 말하면 됩니다.<br>② <b>지점마다 같은 순서로 말하기:</b> 위치 → 파워 → 플랩 → 속도 → 교신. 매번 순서가 같아야 비행 중에 빠뜨리지 않습니다.<br>③ <b>지도 체어 플라잉:</b> "할 일 가리기"를 켜고 1번부터 8번까지 말하면서 손으로 스로틀과 플랩을 흉내 냅니다. 막힌 지점만 "이 지점 퀴즈"로 다시 봅니다.<br>④ <b>시뮬레이터:</b> 비행 시뮬레이터에서 해당 공항과 기종으로 위 숫자를 그대로 써서 패턴을 돌아 봅니다. 실제 기체와 수치가 다를 수 있으니 순서와 습관을 익히는 용도로 쓰세요.</div>
+  </div>
+  <div class="card" style="margin-top:16px;padding:6px 18px 10px">
+    <h3 style="font:700 22px 'Barlow Condensed',sans-serif;margin:10px 0" id="factsTitle">공항에서 알아 둘 것</h3>
+    <ul class="facts" id="facts"></ul>
+    <p class="small muted">수치와 공항 정보는 불러온 데이터 그대로입니다. 교신 예문은 FAA AIM 일반 형식의 연습용입니다. 비행용 자료가 아니며, 실제 비행에는 소속 학교의 공식 자료와 최신 차트를 쓰세요.</p>
+  </div>
+</section>
+
+<!-- FLY -->
+<style>
+.fly{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.fly{grid-template-columns:minmax(0,1fr)}}
+.scene{background:light-dark(#cfdcc4,#18221a);border-radius:12px;overflow:hidden;position:relative}
+#fmap{width:100%;height:auto;display:block}
+#fmap text{font-family:"Barlow Condensed",sans-serif}
+.hud{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#111417;color:#e9eef2;border-radius:0 0 12px 12px}
+.hud div{padding:6px 8px;border-right:1px solid #262b30;font-size:12px;color:#9aa4ad}
+.hud b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:#52e07b;white-space:nowrap}
+@media(max-width:600px){.hud div{padding:4px 5px;font-size:11px}.hud b{font-size:16px}#hPh{font-size:12px!important}#fprof{height:50px}.fnote{display:none}}
+#fprof{width:100%;height:70px;display:block;background:light-dark(#eef2ea,#131a15)}
+.say{border:2px solid var(--y);border-radius:10px;padding:12px 14px;background:var(--card)}
+.say .big{font-size:26px}
+</style>
+<section class="sec" id="s-fly">
+  <div class="fly">
+    <div>
+      <div class="scene"><svg id="fmap" viewBox="110 85 580 300" role="img" aria-label="패턴 비행 애니메이션"></svg></div>
+      <svg id="fprof" aria-label="고도 프로필"></svg>
+      <div class="hud"><div>구간<b id="hPh" style="font-size:16px;white-space:normal">—</b></div><div>고도 AGL<b id="hAlt">0</b></div><div>MSL<b id="hMsl">533</b></div><div>속도 목표<b id="hIas">—</b></div><div>파워<b id="hPw">IDLE</b></div><div>플랩<b id="hFl">UP</b></div></div>
+      <p class="small muted fnote">위에서 내려다본 도식 애니메이션입니다. 지점별 파워·속도·플랩은 불러온 데이터 값이고, 중간 고도는 화면 표시용으로 이어 그린 값입니다. 교신 문구는 FAA AIM 일반 형식입니다.</p>
+    </div>
+    <div class="flyCtl">
+      <div class="say">
+        <div class="muted small" id="fWhat">▶ 이륙 시작을 누르면 활주로 정렬부터 시작합니다.</div>
+        <div class="big cl" id="fLine" style="margin:6px 0"></div>
+        <div class="small" id="fMsg" style="min-height:1.4em"></div>
+      </div>
+      <div class="row voice">
+        <button id="fMic">🎙 음성 엔진 켜기</button>
+        <input id="fAns" placeholder="음성 대신 직접 입력해도 됩니다" autocomplete="off">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="fSaid">✓ 말했어요 (정답 보고 진행)</button>
+        <button class="red" id="fSkip">모름 · 건너뛰기</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="pri" id="fGo">▶ 이륙 시작</button>
+        <button id="f25" aria-pressed="true">RWY 25</button><button id="f07" aria-pressed="false">RWY 07</button>
+        <label class="small row"><input type="checkbox" id="fHint"> 힌트</label>
+      </div>
+      <div class="stat" id="fStat"></div>
+    </div>
+  </div>
+</section>
+
+<!-- SOURCE -->
+<section class="sec" id="s-source">
+  <div class="row" style="margin-bottom:12px">
+    <input id="srcQ" placeholder="항목 검색 (예: MIXTURE)" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 12px;flex:1 1 16em">
+    <button id="resetAll">학습 기록 지우기</button>
+  </div>
+  <div class="card" style="padding:12px 16px;margin-bottom:14px">
+    <b>체크리스트 데이터</b>
+    <p class="small muted" style="margin:4px 0 8px" id="dataInfo"></p>
+    <div class="row"><button id="dataReplace">데이터 다시 붙여넣기</button><button class="red" id="dataClear">이 기기에서 데이터 지우기</button></div>
+  </div>
+  <div id="srcList" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px;align-items:start"></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+if(window.__C152DATA){
+const DATA=window.__C152DATA;
+const SECS=DATA.secs;
+SECS.forEach(s=>{let n=0;s.lines.forEach(l=>{if(l.t==='item'){l.k=s.id+':'+n;l.n=n;n++;}});s.items=s.lines.filter(l=>l.t==='item');});
+const byId=Object.fromEntries(SECS.map(s=>[s.id,s]));
+const ALL=SECS.flatMap(s=>s.items.map(it=>Object.assign({s},it)));
+
+/* ---------- storage ---------- */
+const KEY='c152fa_trainer_v1';
+let DB={seen:{},learn:{},drill:{},srs:{},cs:'Cessna 1234X'};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v)DB=Object.assign(DB,v);}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}};
+DB.srs=DB.srs||{};
+const today=()=>{const d=new Date();return Math.round(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/864e5);};
+const GAP=[0,1,2,4,7,14,30];
+const isDue=k=>{const r=DB.srs[k];return !!r&&r.d<=today();};
+const mark=(k,ok)=>{const r=DB.seen[k]||(DB.seen[k]={o:0,b:0});ok?r.o++:r.b++;
+  const q=DB.srs[k]||{b:0,d:0},t=today();if(ok){if(q.last!==t)q.b=Math.min(q.b+1,GAP.length-1);}else q.b=0;q.d=t+GAP[q.b];q.last=t;DB.srs[k]=q;save();};
+const weak=k=>{const r=DB.seen[k];return r?r.b-r.o*0.5:0;};
+
 const $=id=>document.getElementById(id);
-const LINES=[
- ['BRAKES — SET','brakes set'],
- ['FUEL SHUTOFF VALVE — ON','fuel shutoff valve on'],
- ['CIRCUIT BREAKERS — CHECKED','circuit breakers checked'],
- ['MIXTURE CONTROL — FULL RICH','mixture control full rich'],
- ['THROTTLE — 1/4 INCH OPEN','throttle quarter inch open'],
- ['CARBURETOR HEAT — OFF','carburetor heat off'],
- ['FLASHING BEACON — ON','flashing beacon on'],
- ['PRIMER — AS REQUIRED','primer as required'],
- ['MASTER SWITCH — ON','master switch on'],
- ['PROPELLER AREA — CLEAR','propeller area clear'],
- ['IGNITION — START','ignition start'],
- ['THROTTLE — 1000 RPM','throttle one thousand','throttle one thousand rpm','throttle ten hundred','throttle one zero zero zero'],
- ['MAGNETOS — CHECKED / BOTH','magneto checked both','magneto check both','mags checked both'],
- ['TRANSPONDER — ALT','transponder alt'],
- ['"POWER SET"','power set'],
- ['"AIRSPEED ALIVE"','airspeed alive'],
- ['"ROTATE"','rotate'],
- ['"POSITIVE RATE"','positive rate'],
- ['DOWNWIND — POWER 2100','power twenty one hundred','power two thousand one hundred','power two one zero zero','downwind power twenty one hundred','downwind power two thousand one hundred','power twenty one hundred rpm','power two thousand one hundred rpm','downwind power two thousand one hundred rpm','downwind power twenty one hundred rpm'],
- ['ABEAM — POWER 1700, FLAPS 10','power seventeen hundred flaps ten','power one thousand seven hundred flaps ten','power one seven zero zero flaps ten','a beam power seventeen hundred flaps ten','a beam power one thousand seven hundred flaps ten','power seventeen hundred rpm flaps ten','power one thousand seven hundred rpm flaps ten'],
- ['"LEFT DOWNWIND RUNWAY 25"','left downwind runway two five','left downwind runway twenty five'],
- ['"200 FEET, STABILIZED, CONTINUE"','two hundred feet stabilized continue','two zero zero feet stabilized continue']
-];
-let model=null,rec=null,ctx=null,stream=null,node=null,src=null,i=0;const R=[];
-const log=m=>{const l=$('log');l.textContent+=new Date().toLocaleTimeString()+'  '+m+'\n';l.scrollTop=l.scrollHeight;};
-const mode=()=>document.querySelector('input[name=mode]:checked').value;
-function show(){$('prog').textContent=`문장 ${i+1} / ${LINES.length}`;$('target').textContent=LINES[i][0];$('heard').textContent='—';$('verdict').textContent='';}
-function table(){$('res').innerHTML=LINES.map((l,k)=>{const r=R[k];return `<tr><td>${k+1}</td><td>${l[0]}</td><td>${r?esc(r.heard):''}</td><td>${r?(r.ok?'<span class="ok">✓</span>':'<span class="bad">✗</span>'):''}</td><td>${r?r.n+'회':''}</td></tr>`;}).join('');}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const UN={zero:0,oh:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,eighty:80,ninety:90};
-function nums(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=>{if(cur!==null||tot){out.push(String(tot+(cur||0)));}cur=null;tot=0;dig=false;};
-  for(const w of ws){if(w in UN){const v=UN[w];if(cur!==null&&(dig||cur<10)&&v<10&&tot===0&&!(cur===0&&!dig&&false)){cur=cur*10+v;dig=true;}else if(cur!==null&&cur>=20&&cur%10===0&&v<10){cur+=v;}else if(cur!==null&&cur>=10&&v>=10&&tot===0){flush();cur=v;}else{cur=(cur||0)+v;}}
-    else if(w==='hundred'){cur=(cur||1)*100;dig=false;}else if(w==='thousand'){tot+=(cur||1)*1000;cur=0;dig=false;}else{flush();out.push(w);}}flush();return out;}
-const FILL=new Set(['rpm','downwind','a','beam','abeam','the','knots','[unk]']);
-const norm=s=>nums(s.toLowerCase().replace(/[^a-z\[\] ]/g,' ').split(/\s+/).filter(Boolean)).map(w=>w==='checked'?'check':w).filter(w=>!FILL.has(w)).join(' ');
-const tries=[];
-function makeRec(){if(!model||!ctx)return;if(rec){try{rec.remove();}catch(e){}}
-  const g=mode()==='grammar'?JSON.stringify([...new Set(LINES.flatMap(l=>l.slice(1)))].concat(['[unk]'])):undefined;
-  rec=g?new model.KaldiRecognizer(ctx.sampleRate,g):new model.KaldiRecognizer(ctx.sampleRate);
-  rec.setWords(true);
-  rec.on('partialresult',m=>{const p=m.result.partial;if(p)$('heard').textContent=p+' …';});
-  rec.on('result',m=>{const t=(m.result.text||'').trim();if(!t||t==='[unk]'){if(t)$('heard').textContent='(알아듣지 못함)';return;}onResult(t,m.result.result||[]);});
-  log('인식기 생성: '+(g?'목록 제한':'자유')+' 모드, '+ctx.sampleRate+'Hz');}
-function onResult(t,words){const wants=LINES[i].slice(1).map(norm);const want=wants[0];const got=norm(t);tries[i]=(tries[i]||0)+1;
-  const conf=words.length?words.reduce((a,w)=>a+(w.conf||0),0)/words.length:null;
-  const ok=wants.includes(got)||(mode()==='free'&&want.split(' ').every(w=>got.split(' ').includes(w)));
-  $('heard').textContent=t;$('verdict').innerHTML=ok?`<span class="ok">✓ 맞음</span>${conf!=null?' · 신뢰도 '+Math.round(conf*100)+'%':''}`:`<span class="bad">✗ 다른 문장으로 들림</span>`;
-  R[i]={heard:t,ok,conf,n:tries[i]};table();
-  if(ok)setTimeout(()=>{if(i<LINES.length-1){i++;show();}else $('verdict').innerHTML+=' · 끝까지 완료! 결과를 복사해 보내 주세요.';},900);}
-$('load').onclick=async()=>{$('load').disabled=true;const url=$('modelUrl').value;const t0=performance.now();
-  $('status').textContent='모델 내려받는 중… (처음엔 1분 이상 걸릴 수 있어요)';log('모델 요청: '+url);
-  const tick=setInterval(()=>{$('status').textContent=`모델 준비 중… ${((performance.now()-t0)/1000|0)}초`;},1000);
-  try{if(!window.Vosk)throw new Error('Vosk 라이브러리를 불러오지 못했습니다');model=await Vosk.createModel(url,0);
-    model.on('error',m=>log('모델 오류: '+m.error));
-    clearInterval(tick);$('status').textContent=`모델 준비 완료 (${((performance.now()-t0)/1000).toFixed(1)}초)`;log('모델 로드 완료');$('mic').disabled=false;}
-  catch(e){clearInterval(tick);$('status').textContent='모델 불러오기 실패';log('실패: '+(e&&e.message||e));$('load').disabled=false;}};
-$('mic').onclick=async()=>{
-  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;if(node)node.disconnect();if(src)src.disconnect();$('mic').textContent='② 마이크 켜기';$('mic').classList.remove('red');$('status').textContent='마이크 꺼짐';return;}
-  try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();
-    stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
-    makeRec();src=ctx.createMediaStreamSource(stream);node=ctx.createScriptProcessor(4096,1,1);
-    node.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0);let m=0;for(let k=0;k<d.length;k+=16)m=Math.max(m,Math.abs(d[k]));$('lvl').style.width=Math.min(100,m*140)+'%';
-      try{rec&&rec.acceptWaveform(e.inputBuffer);}catch(err){log('acceptWaveform 오류: '+err);}};
-    src.connect(node);node.connect(ctx.destination);
-    $('mic').textContent='■ 마이크 끄기';$('mic').classList.add('red');$('status').textContent='듣는 중 — 위 문장을 말해 보세요';log('마이크 시작');}
-  catch(e){$('status').textContent='마이크를 쓸 수 없음';log('마이크 오류: '+(e&&e.name)+' '+(e&&e.message||e));stream=null;}};
-document.querySelectorAll('input[name=mode]').forEach(r=>r.onchange=()=>{makeRec();});
-$('prev').onclick=()=>{if(i>0){i--;show();}};$('next').onclick=()=>{if(i<LINES.length-1){i++;show();}};
-$('reset').onclick=()=>{R.length=0;tries.length=0;i=0;show();table();};
-$('copy').onclick=async()=>{const txt=`모드: ${mode()} / ${navigator.userAgent}\n`+LINES.map((l,k)=>{const r=R[k];return `${k+1}. ${l[0]} | ${r?r.heard:'-'} | ${r?(r.ok?'O':'X'):'-'} | ${r?r.n+'회':''}`;}).join('\n')+'\n\n로그:\n'+$('log').textContent;
-  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됨 ✓';}catch(e){$('copy').textContent='복사 실패';}setTimeout(()=>$('copy').textContent='결과 복사',1500);};
-['log','warn','error'].forEach(k=>{const o=console[k].bind(console);console[k]=(...a)=>{o(...a);const m=a.map(x=>typeof x==='string'?x:'').join(' ');if(/vocabulary|Ignoring|WARN|ERROR|vosk/i.test(m))log('[엔진] '+m.slice(0,200));};});
-if(!window.isSecureContext)log('주의: HTTPS가 아니어서 마이크가 막힐 수 있습니다');
-if(!navigator.mediaDevices)log('주의: 이 브라우저는 마이크 API가 없습니다');
-show();table();log('페이지 준비됨');
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+let tt;const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),1600);};
+const hcls=s=>s.color==='p'?'k':s.color==='e'?'e':s.color==='bl'?'bl':s.color==='yl'?'yl':s.color==='k'?'k':'';
+const isFlow=(s,l)=>s.flowFrom!=null&&l.t==='item'&&l.n>=s.flowFrom;
+function line(s,l,opt={}){
+  if(l.t==='cond')return `<div class="ln cond">${esc(l.x)}</div>`;
+  if(l.t==='note')return `<div class="ln note">${esc(l.x)}</div>`;
+  const hi=opt.hideI?'hid':'',ha=opt.hideA?'hid':'';
+  const iTxt=opt.first?l.i.replace(/[A-Za-z]+/g,w=>w[0]+'_'.repeat(Math.min(w.length-1,6))):l.i;
+  return `<div class="ln cl${opt.chunk?' chunk':''}${isFlow(s,l)?' flow':''}${opt.tap?' tap':''}" data-k="${l.k}"><span class="it ${hi}">${esc(iTxt)}</span><span class="dots"></span><span class="ac ${ha}">${esc(l.a)}</span></div>`;
+}
+function head(s,extra=''){return `<h2 class="${hcls(s)}"><span>${esc(s.name)}</span><small>${esc(s.ko)}${extra}</small></h2>`;}
+function picker(el,cur,onPick,filter){
+  const n=SECS.filter(s=>s.kind==='n'&&(!filter||filter(s))),e=SECS.filter(s=>s.kind==='e'&&(!filter||filter(s))),pp=SECS.filter(s=>s.kind==='p'&&(!filter||filter(s)));
+  const b=s=>{const st=DB.learn[s.id]||0;return `<button data-id="${s.id}" aria-pressed="${s.id===cur}"><span class="dot ${st>=4?'s4':st>0?'s1':''}"></span>${esc(s.name)}</button>`;};
+  el.innerHTML=`<span class="grp">정상</span>${n.map(b).join('')}<span class="grp">비상</span>${e.map(b).join('')}<span class="grp">패턴</span>${pp.map(b).join('')}`;
+  el.onclick=ev=>{const t=ev.target.closest('button');if(t)onPick(t.dataset.id);};
+}
+
+/* ---------- LEARN ---------- */
+const STAGES=['① 읽기','② 동작 가리기','③ 첫 글자만','④ 전부 가리기'];
+let L={id:'start',stage:0,shown:new Set()};
+function renderLearn(){
+  const s=byId[L.id];picker($('learnPick'),L.id,id=>{L.id=id;L.stage=0;L.shown.clear();renderLearn();});
+  $('stageBtns').innerHTML=STAGES.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===L.stage}">${t}</button>`).join('');
+  let c=0;
+  $('learnCard').innerHTML=head(s,s.flowFrom!=null?' · <span class="badge">플로우</span>':'')+s.lines.map(l=>{
+    const chunk=l.t==='item'&&l.n>0&&l.n%4===0;const open=L.shown.has(l.k);
+    const o={chunk,tap:L.stage>0,hideA:L.stage>=1&&!open,hideI:L.stage>=3&&!open,first:L.stage===2&&!open};
+    return line(s,l,o);}).join('');
+  const done=s.items.filter(l=>L.shown.has(l.k)).length;
+  $('learnState').textContent=L.stage===0?`${s.items.length}개 항목 · ${Math.ceil(s.items.length/4)}묶음`:`확인 ${done}/${s.items.length}`;
+  $('learnNext').textContent=L.stage===3?'이 체크리스트 완료 ✓':'다음 단계 ▶';
+  $('objTip').innerHTML=s.obj?`<b>이 체크리스트 메모 (SOP)</b><br>${esc(s.obj)}`:'<b>팁</b><br>모든 줄 끝의 "… CHECKLIST COMPLETED"까지 콜아웃으로 말해야 한 세트입니다(SOP 콜아웃 규칙).';
+  $('objTip').style.display='block';
+  const lv=DB.learn[L.id]||0;$('learnUndo').hidden=!lv;$('learnUndo').textContent=lv>=4?'완료 표시 취소':'진행 기록 취소';
+}
+$('stageBtns').onclick=e=>{const b=e.target.closest('button');if(!b)return;L.stage=+b.dataset.i;L.shown.clear();renderLearn();};
+$('learnCard').onclick=e=>{const r=e.target.closest('.ln.tap');if(!r)return;L.shown.has(r.dataset.k)?L.shown.delete(r.dataset.k):L.shown.add(r.dataset.k);renderLearn();};
+$('learnNext').onclick=()=>{DB.learn[L.id]=Math.max(DB.learn[L.id]||0,L.stage+1);save();if(L.stage<3){L.stage++;L.shown.clear();}else toast('완료로 표시했어요. 순서 회상에서 확인해 보세요.');renderLearn();};
+$('learnUndo').onclick=()=>{delete DB.learn[L.id];save();L.stage=0;L.shown.clear();toast('이 체크리스트의 진행 기록을 지웠어요.');renderLearn();};
+$('learnPrev').onclick=()=>{if(L.stage>0){L.stage--;L.shown.clear();renderLearn();}};
+
+/* ---------- RECALL ---------- */
+let R={id:'start',i:0,open:false,ok:0,bad:0};
+function renderRecall(){
+  const s=byId[R.id];picker($('recallPick'),R.id,id=>{paceStop();R={id,i:0,open:false,ok:0,bad:0};hfBuf='';$('ans').value='';renderRecall();});
+  $('recallCard').innerHTML=head(s)+s.lines.map(l=>{
+    if(l.t!=='item')return line(s,l);const vis=l.n<R.i||(l.n===R.i&&R.open);
+    return line(s,l,{hideI:!vis,hideA:!vis});}).join('');
+  const done=R.i>=s.items.length;if(HF&&location.hash==='#recall')voRefresh();
+  $('recallQ').textContent=done?`끝! ${R.ok}/${s.items.length} 맞음`:`${R.i+1}번째 항목은?`;
+  $('recallShow').disabled=done||R.open;$('recallOk').disabled=$('recallBad').disabled=!R.open;
+  const wk=s.items.filter(l=>weak(l.k)>0).map(l=>l.i);
+  $('recallStat').innerHTML=`<div>맞음<b>${R.ok}</b></div><div>틀림<b>${R.bad}</b></div><div>자주 틀린 항목<b style="font-size:16px;white-space:normal">${wk.length?esc(wk.slice(0,3).join(', ')):'없음'}</b></div>`;
+}
+const recallJudge=ok=>{const s=byId[R.id];if(!R.open)return;mark(s.items[R.i].k,ok);ok?R.ok++:R.bad++;R.i++;R.open=false;renderRecall();};
+$('recallShow').onclick=()=>{R.open=true;renderRecall();};
+$('recallOk').onclick=()=>recallJudge(true);$('recallBad').onclick=()=>recallJudge(false);
+$('recallRestart').onclick=()=>{paceStop();R={id:R.id,i:0,open:false,ok:0,bad:0};renderRecall();};
+
+/* ---------- QUIZ ---------- */
+let Q={scope:'normal',cur:null,answered:false,ok:0,bad:0};
+$('quizScope').innerHTML='<option value="due">오늘 복습할 것 (간격 반복)</option><option value="pattern">트래픽 패턴 전체</option><option value="normal">정상 체크리스트 전체</option><option value="emerg">비상 체크리스트 전체</option><option value="all">전체</option>'+SECS.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+function pool(){const sc=$('quizScope').value;if(sc==='due'){const d=ALL.filter(x=>isDue(x.k));return d.length?d:ALL.filter(x=>!DB.srs[x.k]).slice(0,20);}return ALL.filter(x=>sc==='all'||(sc==='normal'?x.s.kind==='n':sc==='emerg'?x.s.kind==='e':sc==='pattern'?x.s.kind==='p':x.s.id===sc));}
+function newQuiz(){
+  let P=pool().filter(x=>!/CHECKLIST$/.test(x.i));
+  if($('quizWeak').checked){const w=P.filter(x=>weak(x.k)>0);if(w.length)P=w;}
+  const x=P[Math.random()*P.length|0];const items=x.s.items;
+  const type=(x.n<items.length-1&&Math.random()<.45)?'next':'act';
+  let ans,cands;
+  if(type==='act'){ans=x.a;const num=/\d/.test(ans);cands=[...new Set(ALL.map(y=>y.a).filter(a=>a!==ans&&/\d/.test(a)===num))];}
+  else{const nx=items[x.n+1];ans=nx.i+' — '+nx.a;cands=[...new Set(items.filter(y=>y.n!==x.n+1&&y.n!==x.n).map(y=>y.i+' — '+y.a).concat(ALL.filter(y=>y.s!==x.s).map(y=>y.i+' — '+y.a)).filter(a=>a!==ans))].slice(0,40);}
+  const opts=shuffle([ans,...shuffle(cands).slice(0,3)]);
+  Q.cur={x,type,ans,key:type==='act'?x.k:items[x.n+1].k};Q.answered=false;
+  $('quizSec').textContent=`${x.s.name} · ${x.s.ko}`;
+  $('quizQ').textContent=type==='act'?`${x.i} … ?`:`"${x.i} — ${x.a}" 다음 항목은?`;
+  $('quizOpts').innerHTML=opts.map(o=>`<button class="cl">${esc(o)}</button>`).join('');
+  $('quizExp').textContent='';
+}
+$('quizOpts').onclick=e=>{const b=e.target.closest('button');if(!b||Q.answered)return;Q.answered=true;const ok=b.textContent===Q.cur.ans;
+  [...$('quizOpts').children].forEach(c=>{if(c.textContent===Q.cur.ans)c.classList.add('right');});if(!ok)b.classList.add('wrong');
+  ok?Q.ok++:Q.bad++;mark(Q.cur.key,ok);$('quizExp').textContent=ok?'정답.':`정답: ${Q.cur.ans}`;renderQuizStat();};
+function renderQuizStat(){const t=Q.ok+Q.bad;$('quizStat').innerHTML=`<div>맞음<b>${Q.ok}</b></div><div>틀림<b>${Q.bad}</b></div><div>정답률<b>${t?Math.round(Q.ok/t*100):0}%</b></div><div>기록된 약점 항목<b>${Object.values(DB.seen).filter(r=>r.b>r.o*.5).length}</b></div><div>오늘 복습할 것<b>${ALL.filter(x=>isDue(x.k)).length}</b></div>`;}
+$('quizNext').onclick=newQuiz;$('quizScope').onchange=newQuiz;$('quizWeak').onchange=newQuiz;
+
+/* ---------- COCKPIT ---------- */
+const MAP=[
+[/BRAKE CHECKED|^BRAKES?$/,'pedals'],[/DIRECTIONAL CONTROL|RUDDER/,'pedals'],
+[/FUEL SHUT ?OFF VALVE/,'fuel'],[/CIRCUIT BREAKERS/,'cb'],[/MIXTURE/,'mix'],[/THROTTLE FRICTION/,'fric'],
+[/THROTTLE|^POWER$|CRUISE POWER/,'thr'],[/CARB|CABURETOR/,'carb'],[/FLASHING BEACON/,'beacon'],[/^PRIME/,'primer'],
+[/ALTERNATOR/,'master'],[/MASTER SWITCH/,'master'],[/AVIONICS (MASTER|POWER SWITCH|SWITCH)/,'avm'],[/IGNITION|MAGNETOS|STARTER|CRANKING/,'key'],
+[/OIL PRESSURE|ENGINE INSTRUMENT/,'eng'],[/LOW VOLTS/,'lowv'],[/SUCTION/,'suction'],[/^FLAPS/,'flaps'],
+[/INSTRUMENTS \+ RADIO|AVIONICS\/FLIGHT INSTRUMENTS|RADIO SWITCHES|INSTRUMENTS \/ RADIOS/,'radio'],[/ALTIMETER/,'alt'],
+[/TAXI \/ NAV LIGHTS|^TAXI LIGHTS/,'taxi'],[/LANDING\/TAXI LIGHTS|LANDING LIGHT/,'land'],[/NAVIGATION LIGHTS/,'nav'],[/STROBE/,'strobe'],[/PITOT HEAT/,'pitot'],
+[/^LIGHTS$|ALL OTHER SWITCHES/,'anylight'],[/ELEVATOR TRIM|^TRIM$/,'trim'],[/FLIGHT CONTROLS|CONTROL WHEEL$|AILERONS|^ROTATE/,'yoke'],
+[/^TOUCHDOWN$/,'yoke'],[/BREAK THE GLASS/,'vsi'],[/AIRSPEED|CLIMB SPEED|CLIMB OUT|APPROACH SPEED|TOUCH ?DOWN/,'asi'],[/TRANSPONDER/,'xpdr'],[/DOORS|WINDOWS/,'doors'],[/SEAT|BELTS|HARNESS/,'belts'],
+[/FIRE EXTINGUISHER/,'ext'],[/CABIN AIR|CABIN VENTS/,'cabair'],[/ALTERNATE STATIC/,'altst']];
+const LIGHTS=['beacon','land','taxi','nav','strobe','pitot','avm'];
+const ctlOf=i=>{for(const [re,c] of MAP)if(re.test(i.replace(/^- /,'')))return c;return 'say';};
+const CK=SECS.filter(s=>s.kind!=='p'&&!['pre','aft','rwing','fwd','lwing','spd'].includes(s.id));
+$('ckSec').innerHTML=CK.map(s=>`<option value="${s.id}">${s.kind==='e'?'[비상] ':''}${esc(s.name)}</option>`).join('');
+$('ckSec').value='start';
+let C={id:'start',i:0,err:0,st:{}};
+const SW=(id,x,y,l)=>`<g class="ctl" data-c="${id}"><rect x="${x}" y="${y}" width="34" height="50" rx="5" fill="#111" stroke="#555"/><rect id="k-${id}" x="${x+6}" y="${y+6}" width="22" height="20" rx="3" fill="#6b737a"/><text class="lab" x="${x+17}" y="${y+66}" text-anchor="middle" style="font-size:11px">${l}</text></g>`;
+const GA=(id,x,y,r,l,sub)=>`<g class="ctl" data-c="${id}"><circle cx="${x}" cy="${y}" r="${r}" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r-8}" fill="none" stroke="#2c3238"/><text x="${x}" y="${y-4}" text-anchor="middle" font-size="16">${l}</text><text id="v-${id}" x="${x}" y="${y+16}" text-anchor="middle" font-size="13" fill="#9fd3ff">${sub||''}</text></g>`;
+const KN=(id,x,y,col,l)=>`<g class="ctl" data-c="${id}"><rect x="${x-18}" y="${y-16}" width="36" height="34" fill="transparent" stroke="transparent"/><rect id="sh-${id}" x="${x-4}" y="${y}" width="8" height="10" fill="#9aa2a9"/><circle id="kn-${id}" cx="${x}" cy="${y}" r="14" fill="${col}" stroke="#000"/><text class="lab" x="${x}" y="${y+44}" text-anchor="middle">${l}</text></g>`;
+function drawPanel(){
+  $('panel').innerHTML=`
+  <rect x="0" y="0" width="1000" height="430" rx="18" fill="#2b3035"/><rect x="0" y="430" width="1000" height="170" fill="#16191b"/>
+  ${GA('asi',95,95,62,'AIRSPEED','KIAS')}${GA('att',235,95,62,'ATTITUDE','')}${GA('alt',375,95,62,'ALTIMETER','')}
+  ${GA('tc',95,235,62,'TURN COORD','')}${GA('hi',235,235,62,'HEADING','')}${GA('vsi',375,235,62,'VSI','')}
+  <g class="ctl" data-c="radio"><rect x="470" y="35" width="200" height="190" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="570" y="70" text-anchor="middle" font-size="17">COM / NAV / GPS</text><text id="v-radio" x="570" y="100" text-anchor="middle" font-size="22" fill="#52e07b">OFF</text><text class="lab" x="570" y="200" text-anchor="middle">INSTRUMENTS + RADIO</text></g>
+  <g class="ctl" data-c="xpdr"><rect x="470" y="235" width="200" height="50" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="520" y="266" text-anchor="middle" font-size="16">XPDR</text><text id="v-xpdr" x="610" y="267" text-anchor="middle" font-size="20" fill="#ffb347">STBY</text></g>
+  ${GA('tach',760,95,62,'RPM','0')}${GA('suction',905,95,44,'SUCTION','')}
+  <g class="ctl" data-c="eng"><rect x="700" y="170" width="250" height="86" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="760" y="198" text-anchor="middle" font-size="15">FUEL L · R</text><text x="890" y="198" text-anchor="middle" font-size="15">OIL T · P</text><text class="lab" x="825" y="242" text-anchor="middle">ENGINE INSTRUMENTS</text><rect x="725" y="208" width="70" height="8" fill="#2d6b3c"/><rect x="855" y="208" width="70" height="8" fill="#2d6b3c"/></g>
+  <g class="ctl" data-c="lowv"><rect x="700" y="268" width="110" height="36" rx="5" fill="#0d0f11" stroke="#4a5158"/><text id="v-lowv" x="755" y="292" text-anchor="middle" font-size="15" fill="#6b4a12">LOW VOLTS</text></g>
+  <g class="ctl" data-c="cb"><rect x="830" y="268" width="120" height="36" rx="5" fill="#0d0f11" stroke="#4a5158"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${848+i*17}" cy="286" r="6" fill="#bbb"/>`).join('')}<text class="lab" x="890" y="324" text-anchor="middle">CIRCUIT BREAKERS</text></g>
+  <g class="ctl" data-c="master"><rect x="30" y="330" width="70" height="56" rx="5" fill="#111" stroke="#555"/><rect id="k-master" x="38" y="338" width="54" height="22" rx="3" fill="#8f1d1d"/><text x="44" y="379" font-size="11" fill="#ddd">ALT</text><text x="70" y="379" font-size="11" fill="#ddd">BAT</text><text class="lab" x="65" y="404" text-anchor="middle">MASTER</text></g>
+  ${SW('beacon',115,330,'BCN')}${SW('land',157,330,'LAND')}${SW('taxi',199,330,'TAXI')}${SW('nav',241,330,'NAV')}${SW('strobe',283,330,'STROBE')}${SW('pitot',325,330,'P.HEAT')}${SW('avm',380,330,'AV MSTR')}
+  <g class="ctl" data-c="key"><circle cx="110" cy="480" r="34" fill="#111" stroke="#555" stroke-width="2"/><text x="82" y="458" font-size="11">OFF</text><text x="98" y="452" font-size="11">R</text><text x="116" y="452" font-size="11">L</text><text x="128" y="462" font-size="11">BOTH</text><text x="134" y="482" font-size="11">START</text><rect id="kn-key" x="106" y="456" width="8" height="34" rx="3" fill="#c9cfd4" transform="rotate(-60 110 480)"/><text class="lab" x="110" y="532" text-anchor="middle">IGNITION</text></g>
+  ${KN('primer',220,470,'#ddd','PRIMER')}${KN('carb',470,470,'#222','CARB HEAT')}${KN('thr',560,470,'#111','THROTTLE')}${KN('mix',650,470,'#b3191f','MIXTURE')}
+  <g class="ctl" data-c="fric"><circle cx="605" cy="530" r="9" fill="#3a3f44" stroke="#777"/><text class="lab" x="605" y="556" text-anchor="middle" style="font-size:11px">FRICTION</text></g>
+  <g class="ctl" data-c="flaps"><rect x="760" y="330" width="40" height="90" rx="5" fill="#111" stroke="#555"/><rect id="kn-flaps" x="765" y="334" width="30" height="16" rx="3" fill="#ddd"/><text x="808" y="342" font-size="11">0°</text><text x="808" y="366" font-size="11">10°</text><text x="808" y="390" font-size="11">20°</text><text x="808" y="414" font-size="11">30°</text><text class="lab" x="780" y="448" text-anchor="middle">FLAPS</text></g>
+  <g class="ctl" data-c="trim"><rect x="520" y="540" width="40" height="56" rx="8" fill="#2a2a2a" stroke="#555"/>${[0,1,2,3,4].map(i=>`<line x1="524" x2="556" y1="${548+i*10}" y2="${548+i*10}" stroke="#666"/>`).join('')}<text class="lab" x="600" y="572">TRIM</text></g>
+  <g class="ctl" data-c="fuel"><rect x="380" y="545" width="90" height="38" rx="6" fill="#7a1414" stroke="#555"/><text id="v-fuel" x="425" y="570" text-anchor="middle" font-size="15">FUEL ON</text></g>
+  <g class="ctl" data-c="pedals"><rect x="60" y="550" width="60" height="36" rx="6" fill="#333" stroke="#555"/><rect x="200" y="550" width="60" height="36" rx="6" fill="#333" stroke="#555"/><text class="lab" x="160" y="574" text-anchor="middle">RUDDER / BRAKES</text></g>
+  <text class="lab" x="980" y="590" text-anchor="end">단순화 배치 · 실제 기체와 다름</text>`;
+  syncPanel();
+}
+const CABIN=[['yoke','YOKE (CONTROLS)'],['doors','DOORS / WINDOWS'],['belts','SEAT BELTS'],['ext','FIRE EXT.'],['cabair','CABIN AIR / HEAT'],['altst','ALT STATIC']];
+$('cabinChips').innerHTML=CABIN.map(([c,l])=>`<button data-c="${c}">${l}</button>`).join('')+`<button class="say" data-c="say">🗣 말로 확인·콜아웃<span class="kbd"> (Space)</span></button>`;
+function applyState(c,a){const st=C.st;
+  if(LIGHTS.includes(c)||c==='master')st[c]=/OFF/.test(a)?0:/\bON\b/.test(a)?1:st[c];
+  if(c==='anylight')LIGHTS.forEach(l=>st[l]=0);
+  if(c==='mix')st.mix=/CUT OFF/.test(a)?1:/LEAN/.test(a)?.5:0;
+  if(c==='carb')st.carb=/ON|OUT/.test(a)&&!/OFF/.test(a)?1:0;
+  if(c==='thr'){st.thr=/IDLE/.test(a)?1:/FULL/.test(a)?0:/1\/4/.test(a)?.8:.5;const m=a.match(/(\d{3,4}) RPM/);st.rpm=m?m[1]:/FULL/.test(a)?'FULL':/IDLE/.test(a)?'IDLE':st.rpm;}
+  if(c==='key')st.key=/START/.test(a)&&!/BOTH/.test(a)?'START':/BOTH/.test(a)?'BOTH':/OFF/.test(a)?'OFF':st.key;
+  if(c==='flaps'){const m=a.match(/(\d+)°/);st.flaps=/UP|RETRACT/.test(a)?0:/FULL/.test(a)?30:m?+m[1]:st.flaps;}
+  if(c==='xpdr')st.xpdr=/ALT/.test(a)?'ALT':'STBY';
+  if(c==='fuel')st.fuel=/OFF/.test(a)?0:1;
+  if(c==='radio')st.radio=/OFF/.test(a)&&!/ON one/.test(a)?0:1;
+  if(c==='primer')st.primer=1;
+  if(c==='lowv')st.lowv=1;
+  syncPanel();}
+function syncPanel(){const st=C.st,g=id=>$(id);if(!g('k-master'))return;
+  LIGHTS.forEach(l=>{const e=g('k-'+l);if(e){e.setAttribute('y',st[l]?336:354);e.setAttribute('fill',st[l]?'#e8eaec':'#6b737a');}});
+  g('k-master').setAttribute('fill',st.master?'#e0322f':'#5c1414');
+  const pull=(id,v)=>{const k=g('kn-'+id),s=g('sh-'+id);if(!k)return;const y=470+(v||0)*22;k.setAttribute('cy',y);s.setAttribute('height',(v||0)*22+2);};
+  pull('mix',st.mix);pull('carb',st.carb);pull('thr',st.thr==null?1:st.thr);pull('primer',0);
+  const ang={OFF:-60,R:-30,L:0,BOTH:30,START:60}[st.key||'OFF'];g('kn-key').setAttribute('transform',`rotate(${ang} 110 480)`);
+  g('kn-flaps').setAttribute('y',334+((st.flaps||0)/10)*24);
+  g('v-tach').textContent=st.rpm||'0';g('v-xpdr').textContent=st.xpdr||'STBY';g('v-radio').textContent=st.radio?'ON / SET':'OFF';
+  g('v-fuel').textContent=st.fuel===0?'FUEL OFF':'FUEL ON';g('v-lowv').setAttribute('fill',st.master&&!st.rpm?'#ffb020':'#6b4a12');}
+function ckSec(){return byId[C.id];}
+function renderCk(){const s=ckSec(),items=s.items,show=$('ckShow').checked;
+  const done=C.i>=items.length;const cur=items[C.i];
+  $('ckProg').textContent=`${s.name} · ${Math.min(C.i+1,items.length)}/${items.length} · 실수 ${C.err}`;
+  $('ckNext').textContent=done?'체크리스트 완료':show?`${cur.i.replace(/^- /,'')} — ${cur.a}`:'다음 항목을 조작하세요';
+  $('ckBar').style.width=(C.i/items.length*100)+'%';
+  $('ckList').innerHTML=head(s)+s.lines.map(l=>l.t!=='item'?line(s,l):line(s,l,{hideI:!(l.n<C.i||show&&l.n===C.i),hideA:!(l.n<C.i||show&&l.n===C.i)})).join('');}
+function ckPress(c,el){const s=ckSec(),cur=s.items[C.i];if(!cur)return;const need=ctlOf(cur.i);
+  const ok=need===c||(need==='anylight'&&LIGHTS.includes(c));
+  const g=el&&el.closest?el.closest('.ctl'):null;
+  if(ok){applyState(need==='anylight'?'anylight':c,cur.a);toast(`✓ ${cur.i.replace(/^- /,'')} — ${cur.a}`);mark(cur.k,true);C.i++;if(g){g.classList.add('hit');setTimeout(()=>g.classList.remove('hit'),500);}
+    if(C.i>=s.items.length){const best=DB.drill['ck:'+s.id];if(best==null||C.err<best){DB.drill['ck:'+s.id]=C.err;save();}$('ckMsg').textContent=`완료. 실수 ${C.err}회.`;}else $('ckMsg').textContent='';}
+  else{C.err++;mark(cur.k,false);$('ckMsg').innerHTML=`<span style="color:var(--bad)">아니에요.</span> 지금 차례: <b class="cl">${esc(cur.i.replace(/^- /,''))}</b> → ${need==='say'?'말로 확인 버튼':'해당 조작부'}`;if(g){g.classList.add('miss');setTimeout(()=>g.classList.remove('miss'),500);}}
+  renderCk();}
+$('panel').addEventListener('click',e=>{const g=e.target.closest('.ctl');if(g)ckPress(g.dataset.c,e.target);});
+$('cabinChips').onclick=e=>{const b=e.target.closest('button');if(b)ckPress(b.dataset.c,null);};
+const ckInit=()=>{C={id:$('ckSec').value,i:0,err:0,st:byId[$('ckSec').value].kind==='e'?{thr:.4,master:1,fuel:1,key:'BOTH',rpm:'2250',radio:1,xpdr:'ALT',beacon:1,land:1,strobe:1,nav:1}:{}};$('ckMsg').textContent='';drawPanel();renderCk();};
+$('ckSec').onchange=ckInit;$('ckReset').onclick=ckInit;$('ckShow').onchange=renderCk;
+
+/* ---------- DRILL ---------- */
+const EM=SECS.filter(s=>s.kind==='e');
+$('drSel').innerHTML=EM.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('');
+let D=null,dTimer;
+function drStart(id){const s=byId[id];D={s,i:0,err:0,t0:performance.now(),done:false};clearInterval(dTimer);dTimer=setInterval(()=>{if(D&&!D.done)$('drTime').textContent=((performance.now()-D.t0)/1000).toFixed(1)+'s';},100);renderDrill();}
+function renderDrill(){if(!D){$('drName').textContent='비상 상황을 고르거나 무작위로 시작하세요';$('drOpts').innerHTML='';$('drList').innerHTML='';drStat();return;}
+  const s=D.s,items=s.items;$('drName').textContent=`${s.name}`;$('drStep').textContent=D.done?'완료':`${D.i+1}/${items.length} · 실수 ${D.err}`;
+  $('drList').innerHTML=head(s)+s.lines.map(l=>l.t!=='item'?(l.t==='cond'&&!(D.done||items.some(x=>x.n>=D.i&&s.lines.indexOf(x)<s.lines.indexOf(l)))?'':line(s,l)):line(s,l,{hideI:l.n>=D.i,hideA:l.n>=D.i})).join('');
+  if(D.done){$('drOpts').innerHTML='';drStat();return;}
+  const ans=items[D.i];const pool=[...items.filter(x=>x.n>D.i),...EM.filter(x=>x!==s).flatMap(x=>x.items)].filter(x=>x.i+x.a!==ans.i+ans.a);
+  const opts=shuffle([ans,...shuffle(pool).filter((x,j,arr)=>arr.findIndex(y=>y.i+y.a===x.i+x.a)===j).slice(0,3)]);
+  $('drOpts').innerHTML=opts.map(o=>`<button class="cl" data-k="${o.k}">${esc(o.i)} — ${esc(o.a)}</button>`).join('');drStat();}
+$('drOpts').onclick=e=>{const b=e.target.closest('button');if(!b||!D||D.done)return;const ans=D.s.items[D.i];
+  if(b.dataset.k===ans.k){mark(ans.k,true);D.i++;if(D.i>=D.s.items.length){D.done=true;const t=(performance.now()-D.t0)/1000;$('drTime').textContent=t.toFixed(1)+'s';const best=DB.drill[D.s.id];if(D.err===0&&(best==null||t<best)){DB.drill[D.s.id]=+t.toFixed(1);save();$('drMsg').textContent='무실수 최고 기록!';}else $('drMsg').textContent=D.err?`실수 ${D.err}회. 무실수로 끝내야 기록에 남습니다.`:'완료.';}else $('drMsg').textContent='';renderDrill();}
+  else{D.err++;mark(ans.k,false);b.classList.add('wrong');$('drMsg').textContent='틀렸어요. 다시 고르세요.';$('drStep').textContent=`${D.i+1}/${D.s.items.length} · 실수 ${D.err}`;}};
+function drStat(){$('drStat').innerHTML=EM.map(s=>`<div class="small">${esc(s.ko)}<b>${DB.drill[s.id]!=null?DB.drill[s.id]+'s':'—'}</b></div>`).join('');}
+$('drGo').onclick=()=>{const s=EM[Math.random()*EM.length|0];$('drSel').value=s.id;drStart(s.id);};
+$('drSel').onchange=()=>drStart($('drSel').value);
+
+/* ---------- PATTERN ---------- */
+const PST=DATA.pst;
+let PT={rw:'25',i:0,open:new Set(),quiz:null};
+try{$('cs').value=DB.cs||'Cessna 1234X';}catch(e){}
+function drawMap(){const m=PT.rw==='07';const X=x=>m?800-x:x;const f=Math.min(1.9,Math.max(1,720/(($('pmap').clientWidth)||720)));
+  const path=`M${X(550)},130 L${X(170)},130 Q${X(150)},130 ${X(150)},150 L${X(150)},340 Q${X(150)},360 ${X(170)},360 L${X(640)},360 Q${X(660)},360 ${X(660)},340 L${X(660)},150 Q${X(660)},130 ${X(640)},130 L${X(550)},130`;
+  const lab=(x,y,t)=>`<text x="${X(x)}" y="${y}" text-anchor="middle" font-size="${16*f}" fill="var(--mute)">${t}</text>`;
+  $('pmap').innerHTML=`
+   <text x="760" y="40" text-anchor="middle" font-size="16" fill="var(--ink)">N ↑</text><text x="760" y="58" text-anchor="middle" font-size="12" fill="var(--mute)">진북</text>
+   <rect x="250" y="118" width="300" height="24" rx="2" fill="#41474d"/><line x1="262" y1="130" x2="538" y2="130" stroke="#eee" stroke-width="2" stroke-dasharray="14 10"/>
+   <text x="268" y="${158+20*f}" font-size="${20*f}" fill="var(--ink)">7</text><text x="${530-12*f}" y="${158+20*f}" font-size="${20*f}" fill="var(--ink)">25</text>
+   <path d="${path}" fill="none" stroke="var(--b)" stroke-width="3" stroke-dasharray="2 0"/>
+   <path d="M${X(270)},460 L${X(370)},372" stroke="var(--b)" stroke-width="2" stroke-dasharray="6 6" fill="none"/><text x="${X(205)}" y="420" font-size="${14*f}" fill="var(--mute)" text-anchor="middle">45° 진입</text>
+   ${f>1.2?lab(400,92,'RWY '+PT.rw):lab(400,100,'RUNWAY '+PT.rw+' · UPWIND')+lab(78,250,'CROSSWIND')+lab(400,390,'DOWNWIND')+lab(712,250,'BASE')}
+   ${PST.map((p,i)=>`<g class="st" data-i="${i}"><circle cx="${X(p.x)}" cy="${p.y}" r="${14*f}" fill="${i===PT.i?'var(--r)':'var(--card)'}" stroke="var(--ink)" stroke-width="2"/><text x="${X(p.x)}" y="${p.y+5}" text-anchor="middle" font-size="${15*f}" fill="${i===PT.i?'#fff':'var(--ink)'}" style="stroke:none">${i+1}</text></g>`).join('')}
+   <g id="plane" style="transform:translate(${X(PST[PT.i].x)}px,${PST[PT.i].y-32*f}px)"><path d="M0,-12 L3,-3 L14,2 L3,2 L2,10 L6,13 L-6,13 L-2,10 L-3,2 L-14,2 L-3,-3Z" fill="var(--ink)" transform="scale(${f}) rotate(${m?-PST[PT.i].h:PST[PT.i].h})"/></g>
+   <text x="20" y="455" font-size="${13*Math.min(f,1.5)}" fill="var(--mute)">${f>1.2?'도식 · 축척 아님':'활주로 3,200×60 ft · 양쪽 끝 이설 시단 약 195 ft · 도식이며 축척 아님'}</text>`;
+}
+function renderPat(){const p=PST[PT.i],hide=$('patHide').checked,d=PT.rw==='25'?'left':'right';
+  drawMap();$('pTitle').innerHTML=`<span>${esc(p.n)}</span><small>${esc(p.k)} · RWY ${PT.rw}</small>`;
+  $('pItems').innerHTML=p.it.map((t,j)=>{const o=!hide||PT.open.has(j);return `<div class="ln cl tap" data-j="${j}"><span class="it ${o?'':'hid'}">${esc(t)}</span></div>`;}).join('');
+  const cs=$('cs').value.trim()||'Cessna 1234X';
+  $('pCall').textContent=p.call?p.call.replace('{cs}',cs).replace('{d}',d).replace(/\{r\}/g,PT.rw):'(필수 위치 보고 없음 — 교통 상황에 따라)';
+  $('pCallout').textContent=p.co;$('pOpts').innerHTML='';
+  $('rw25').setAttribute('aria-pressed',PT.rw==='25');$('rw07').setAttribute('aria-pressed',PT.rw==='07');}
+$('pItems').onclick=e=>{const r=e.target.closest('.ln');if(!r)return;const j=+r.dataset.j;PT.open.has(j)?PT.open.delete(j):PT.open.add(j);renderPat();};
+$('pmap').addEventListener('click',e=>{const g=e.target.closest('.st');if(g){PT.i=+g.dataset.i;PT.open.clear();renderPat();}});
+$('pNext').onclick=()=>{PT.i=(PT.i+1)%PST.length;PT.open.clear();renderPat();};
+$('pPrev').onclick=()=>{PT.i=(PT.i+PST.length-1)%PST.length;PT.open.clear();renderPat();};
+$('rw25').onclick=()=>{PT.rw='25';renderPat();};$('rw07').onclick=()=>{PT.rw='07';renderPat();};
+$('patHide').onchange=renderPat;$('cs').onchange=()=>{DB.cs=$('cs').value;save();renderPat();};
+$('pQuiz').onclick=()=>{const p=PST[PT.i];const ans=p.it.join(' · ');const others=shuffle(PST.filter(q=>q!==p)).slice(0,3).map(q=>q.it.join(' · '));
+  $('pOpts').innerHTML=shuffle([ans,...others]).map(o=>`<button class="small" style="font:500 15px/1.35 'Noto Sans KR',sans-serif">${esc(o)}</button>`).join('');
+  $('pOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('pOpts').children].forEach(c=>{if(c.textContent===ans)c.classList.add('right');});if(b.textContent!==ans)b.classList.add('wrong');};};
+const FACTS=(DATA.facts||[]).map(x=>esc(x).replace(/&lt;(\/?)b&gt;/g,'<$1b>'));
+$('factsTitle').textContent=((DATA.airport&&DATA.airport.id)||'공항')+'에서 알아 둘 것';
+$('facts').innerHTML=FACTS.map(x=>`<li>${x}</li>`).join('');
+
+/* ---------- SOURCE ---------- */
+function renderSrc(){const q=$('srcQ').value.trim().toUpperCase();
+  $('srcList').innerHTML=SECS.filter(s=>!q||s.name.includes(q)||s.items.some(l=>(l.i+' '+l.a).toUpperCase().includes(q))).map(s=>`<div class="card">${head(s,s.flowFrom!=null?' · <span class="badge">플로우</span>':'')}${s.lines.map(l=>line(s,l)).join('')}</div>`).join('')||'<p class="muted">검색 결과가 없습니다.</p>';}
+$('srcQ').oninput=renderSrc;
+
+$('dataInfo').textContent=`체크리스트 ${SECS.length}개 · 항목 ${ALL.length}개가 이 기기 브라우저에만 저장되어 있습니다.`;
+$('dataReplace').onclick=()=>{document.documentElement.classList.add('showimp');scrollTo(0,0);};
+$('dataClear').onclick=()=>{if($('dataClear').dataset.c){try{localStorage.removeItem('c152_data_v1');}catch(e){}location.reload();}else{$('dataClear').dataset.c=1;$('dataClear').textContent='한 번 더 누르면 지워집니다';}};
+
+/* ---------- voice: on-device Vosk engine + browser TTS ---------- */
+const ttsClean=t=>t.replace(/1\/4"/g,'one quarter inch').replace(/KIAS/g,'knots').replace(/RPM/g,'R P M').replace(/°/g,' degrees').replace(/\bPF\+PM\b/,'P F and P M').replace(/[\/+]/g,', ').replace(/^- /,'').replace(/\[[^\]]*\]/g,'');
+const ln=t=>({text:ttsClean(t)});
+const speak=arr=>{try{const ss=window.speechSynthesis;if(!ss)return;ss.cancel();(Array.isArray(arr)?arr:[arr]).forEach(x=>{const u=new SpeechSynthesisUtterance(typeof x==='string'?x:x.text);u.lang='en-US';u.rate=.95;ss.speak(u);});}catch(e){}};
+if('speechSynthesis' in window)document.body.classList.add('has-tts');
+let HF=false,hfBuf='',hfSkip=0,hfPart='';
+const MODEL_URL='https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz';
+const LIB_URL='https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js';
+const VO={model:null,loading:null,rec:null,ctx:null,stream:null,node:null,src:null,key:''};
+/* words the small English model does not know: spoken substitutes, or dropped */
+const OOV_SAY={MAGNETOS:'magneto',CARBURATOR:'carburetor',CABURETOR:'carburetor',STBY:'standby',GND:'ground',ABEAM:'a beam',FT:'feet',KIAS:'knots',ANNUNCIATOR:'',ANNUNCIATORS:'',ATIS:'',QNH:'',ELEV:'',CALLOUT:'',CTAF:'',VFE:'',EMPENNAGE:'',POH:'',PF:'',PM:''};
+const ONES=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'];
+const TENS=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+const w99=n=>n<20?ONES[n]:TENS[n/10|0]+(n%10?' '+ONES[n%10]:'');
+const w999=n=>n<100?w99(n):ONES[n/100|0]+' hundred'+(n%100?' '+w99(n%100):'');
+const digits=t=>t.split('').map(c=>c==='.'?'point':ONES[+c]).join(' ');
+function numSay(t){const n=+t,out=new Set();if(/\./.test(t))return [digits(t)];
+  if(t.length>1&&t[0]==='0'){out.add(digits(t));out.add(w99(n));return [...out];}
+  if(n<1000)out.add(w999(n));
+  else{out.add(w99(n/1000|0)+' thousand'+(n%1000?' '+w999(n%1000):''));if(n%100===0&&n<10000)out.add(w99(n/100|0)+' hundred');else if(n<10000)out.add(w99(n/100|0)+' '+w99(n%100));}
+  if(n>=10&&t.length>=2)out.add(digits(t));return [...out].slice(0,t.length<=2?2:3);}
+function sayVariants(text){let t=text.toUpperCase().replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]|"[^"]*"/g,' ').replace(/1\/4"?/g,' QUARTER INCH ').replace(/(\d)-(\d)/g,'$1 TO $2').replace(/\bSHUT\s*OFF\b/g,'SHUTOFF');
+  t=t.replace(/[^A-Z0-9. ]/g,' ').replace(/\.(?!\d)/g,' ');
+  let parts=[['']];
+  t.split(/\s+/).filter(Boolean).forEach(w=>{let opts;if(/^\d+(\.\d+)?$/.test(w))opts=numSay(w);else if(w in OOV_SAY)opts=[OOV_SAY[w]];else opts=[w.toLowerCase()];
+    const nx=[];parts.forEach(p=>opts.forEach(o=>nx.push(p.concat(o))));parts=nx.slice(0,8);});
+  return parts.map(p=>p.join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);}
+function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];sayVariants(a+' '+b).forEach(x=>out.add(x));if(b)sayVariants(b).forEach(x=>out.add(x));};
+  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>add(fSub(l[1]),''));const nx=FG[F.g+1];if(nx&&nx.L[0])add(fSub(nx.L[0][1]),'');}}
+  else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
+  return [...out];}
+function voRefresh(force){if(!VO.model||!VO.ctx||!HF)return;const ph=voPhrases();const key=ph.join('|');if(!force&&key===VO.key)return;VO.key=key;
+  const old=VO.rec;try{const r=new VO.model.KaldiRecognizer(VO.ctx.sampleRate,JSON.stringify(ph.concat(['[unk]'])));
+    r.on('partialresult',m=>{const p=(m.result.partial||'').replace(/\[unk\]/g,'').trim();if(!HF||!p)return;hfPart=p;(location.hash==='#fly'?flyHear:hfHear)(hfBuf+' '+p.slice(hfSkip),false);});
+    r.on('result',m=>{const t=(m.result.text||'').replace(/\[unk\]/g,'').trim();const sk=hfSkip;hfSkip=0;hfPart='';if(!HF||!t)return;hfBuf+=' '+t.slice(sk);(location.hash==='#fly'?flyHear:hfHear)(hfBuf,true);});
+    VO.rec=r;hfBuf='';hfSkip=0;hfPart='';}catch(e){console.error(e);}
+  if(old)setTimeout(()=>{try{old.remove();}catch(e){}},300);}
+function micUI(state,msg){const on=state==='on';['micBtn','fMic'].forEach(id=>{const b=$(id);if(!b)return;b.hidden=false;b.classList.toggle('on',on);
+  b.textContent=state==='loading'?(msg||'음성 엔진 준비 중…'):on?'■ 음성 끄기':'🎙 음성 엔진 켜기';b.disabled=state==='loading';});
+  if(msg&&state!=='loading'){$('heard').textContent=msg;$('fMsg').textContent=msg;}}
+async function voLoad(){if(VO.model)return VO.model;if(!VO.loading)VO.loading=(async()=>{
+  if(!window.Vosk)await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src=LIB_URL;sc.onload=res;sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc);});
+  VO.model=await window.Vosk.createModel(MODEL_URL,-1);return VO.model;})();
+  try{return await VO.loading;}catch(e){VO.loading=null;throw e;}}
+async function voStart(){
+  try{VO.ctx=VO.ctx||new (window.AudioContext||window.webkitAudioContext)();VO.ctx.resume();}catch(e){}
+  const t0=performance.now();const tick=setInterval(()=>micUI('loading',`음성 엔진 준비 중… ${((performance.now()-t0)/1000|0)}초`),1000);micUI('loading');
+  try{VO.stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:true,noiseSuppression:true,channelCount:1}});
+    await voLoad();await VO.ctx.resume();
+    VO.src=VO.ctx.createMediaStreamSource(VO.stream);VO.node=VO.ctx.createScriptProcessor(4096,1,1);
+    VO.node.onaudioprocess=e=>{if(VO.rec)try{VO.rec.acceptWaveform(e.inputBuffer);}catch(err){}};
+    VO.src.connect(VO.node);VO.node.connect(VO.ctx.destination);
+    HF=true;voRefresh(true);clearInterval(tick);micUI('on');}
+  catch(e){clearInterval(tick);voStop();micUI('off',e&&e.name==='NotAllowedError'?'마이크 권한이 거부됐어요. 설정 → 사파리 → 마이크에서 허용해 주세요.':'음성 엔진을 켜지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');}}
+function voStop(){HF=false;try{VO.stream&&VO.stream.getTracks().forEach(t=>t.stop());}catch(e){}try{VO.node&&VO.node.disconnect();VO.src&&VO.src.disconnect();}catch(e){}
+  VO.stream=VO.node=VO.src=null;if(VO.rec){try{VO.rec.remove();}catch(e){}VO.rec=null;}VO.key='';micUI('off');}
+const DICT={stop:()=>{voStop();return Promise.resolve();}};
+$('micBtn').onclick=()=>{if(HF)voStop();else voStart();};
+micUI('off');
+function hfHear(text,isFinal){const r=tryMatch(text);
+  if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;return;}
+  $('heard').innerHTML=`듣는 중: <b class="cl">${esc(text.trim().slice(-80))}</b>`;
+  if(isFinal&&hfBuf.length>160)hfBuf=hfBuf.slice(-80);}
+const STOP=new Set(['THE','AND','IF','A','AN','TO','OF','WITH','INSTALLED','FOR','UNTIL','THEN','IS','RPM','KIAS','KNOTS','KNOT','KTS','DEGREES','DEGREE','PERCENT','FT','FEET','ANNUNCIATOR','ANNUNCIATORS','ATIS','QNH','ELEV','CALLOUT','CTAF','VFE','EMPENNAGE','POH','PF','PM','ABEAM']);
+const UN={ZERO:0,OH:0,ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10,ELEVEN:11,TWELVE:12,THIRTEEN:13,FOURTEEN:14,FIFTEEN:15,SIXTEEN:16,SEVENTEEN:17,EIGHTEEN:18,NINETEEN:19,TWENTY:20,THIRTY:30,FORTY:40,FIFTY:50,SIXTY:60,SEVENTY:70,EIGHTY:80,NINETY:90};
+function words2num(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=>{if(cur!==null||tot){out.push(String(tot+(cur||0)));cur=null;tot=0;}dig=false;};
+  for(const w of ws){if(w in UN){if(cur!==null&&(dig||cur<10)&&UN[w]<10&&tot===0){cur=cur*10+UN[w];dig=true;}else if(cur!==null&&UN[w]>=10&&cur%10===0&&cur>=20===false&&cur!==0){cur+=UN[w];}else if(cur!==null&&cur>=20&&cur%10===0&&UN[w]<10){cur+=UN[w];}else if(cur!==null&&cur<100&&tot===0&&UN[w]>=10&&cur>=10){flush();cur=UN[w];}else{cur=(cur||0)+UN[w];}}
+    else if(w==='HUNDRED'){cur=(cur||1)*100;}else if(w==='THOUSAND'){tot+=(cur||1)*1000;cur=0;}else{flush();out.push(w);}}
+  flush();return out;}
+const toks=t=>words2num(t.toUpperCase().replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
+const strip=t=>t.replace(/\bSTBY\b/g,'STANDBY').replace(/\bGND\b/g,'GROUND').replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/".*?"/g,' ');
+const ALIAS={BREAKS:'BRAKES',BREAK:'BRAKES',MIXER:'MIXTURE',MIXTURES:'MIXTURE',FLOPS:'FLAPS',FLATS:'FLAPS',FLAP:'FLAPS',BOAT:'BOTH',BOATS:'BOTH',RICHE:'RICH',RIDGE:'RICH',LEEN:'LEAN',LINE:'LEAN',TRAIN:'TRIM',TRUM:'TRIM',STROBES:'STROBE',CHECK:'CHECKED',CHECKS:'CHECKED',CHECKT:'CHECKED',SATE:'SET',SAT:'SET',SETS:'SET',OF:'OFF',AWN:'ON',PRIMARY:'PRIMER',PRIMERS:'PRIMER',MAGNETO:'MAGNETOS',BEAKON:'BEACON',BEACONS:'BEACON',VALVES:'VALVE',BELT:'BELTS'};
+const lev=(a,b)=>{const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let pr=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t;}}return d[n];};
+const phon=w=>w.replace(/PH/g,'F').replace(/CK/g,'K').replace(/[CQ]/g,'K').replace(/Z/g,'S').replace(/X/g,'KS').replace(/(?!^)[AEIOUYHW]/g,'').replace(/(.)\1+/g,'$1');
+function tokEq(w,g){g=ALIAS[g]||g;if(g===w)return true;if(/\d/.test(w)||/\d/.test(g))return false;
+  if(w.length>=5&&g.length>=5&&g.slice(0,5)===w.slice(0,5))return true;
+  if(Math.min(w.length,g.length)>=4){if(phon(w)===phon(g))return true;if(1-lev(w,g)/Math.max(w.length,g.length)>=.72)return true;}
+  return false;}
+function frac(exp,G){const E=toks(exp);if(!E.length)return 1;return E.filter(w=>G.some(g=>tokEq(w,g))).length/E.length;}
+function score(it,got){const G=toks(got);const a=strip(it.a).split(' / ')[0];return {n:frac(strip(it.i),G),a:frac(a,G)};}
+const isOk=sc=>sc.n>=.5&&sc.a>=.5;
+const SKIP=/\b(SKIP|PASS)\b|모르|패스|넘어/i;
+DB.alias=DB.alias||{};let pend='';
+const aliasOk=(it,text)=>{const G=toks(text);return (DB.alias[it.k]||[]).some(a=>{const A=toks(a);return A.length&&A.filter(w=>G.some(g=>tokEq(w,g))).length/A.length>=.8;});};
+function tryMatch(text){const s=byId[R.id],it=s.items[R.i];if(!it||!text.trim())return 'none';
+  pend=text;$('okSaid').disabled=false;
+  if(/[가-힣]/.test(text)&&!SKIP.test(text)){$('heard').innerHTML='한글로 받아써졌어요. 키보드를 <b>English</b>로 바꾼 뒤(🌐) 🎤를 누르세요.';return 'no';}
+  if(aliasOk(it,text)){showVerdict(it,text,true);pend='';$('okSaid').disabled=true;R.open=true;recallJudge(true);return 'ok';}
+  if(SKIP.test(text)){pend='';$('okSaid').disabled=true;showVerdict(it,text,false,'건너뜀');R.open=true;recallJudge(false);return 'skip';}
+  if(isOk(score(it,text))){pend='';$('okSaid').disabled=true;showVerdict(it,text,true);R.open=true;recallJudge(true);if(R.i>=s.items.length){HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));}return 'ok';}
+  return 'no';}
+function showVerdict(it,text,ok,why){$('heard').innerHTML=`${ok?'<span style="color:var(--ok)">✓ 맞음</span>':'<span style="color:var(--bad)">✗ '+(why||'틀림')+'</span>'} · 들은 말: <b class="cl">${esc(text.trim().slice(-80))}</b><br>정답: <b class="cl">${esc(it.i)} — ${esc(it.a)}</b>`;
+  if(!HF&&$('sayAns').checked)speak([ln(it.i+'. '+it.a)]);}
+let kbBase=0,lastWrong=null;
+function recallAnswer(text){const s=byId[R.id],it=s.items[R.i];if(!it||!text.trim())return;
+  const r=tryMatch(text);if(r==='no'){showVerdict(it,text,false);lastWrong={k:it.k,text};R.open=true;recallJudge(false);$('okSaid').disabled=false;pend='';}
+  $('ans').value='';kbBase=0;}
+$('ans').addEventListener('input',()=>{const v=$('ans').value;if(v.length<kbBase)kbBase=0;const seg=v.slice(kbBase);
+  const r=tryMatch(seg);if(r==='ok'||r==='skip')kbBase=v.length;});
+$('okSaid').onclick=()=>{const s=byId[R.id];
+  if(pend&&s.items[R.i]){const it=s.items[R.i];(DB.alias[it.k]=DB.alias[it.k]||[]).push(pend.trim().slice(-60));DB.alias[it.k]=DB.alias[it.k].slice(-5);save();
+    showVerdict(it,pend,true);toast('이 발음을 이 항목의 별칭으로 기억했어요.');pend='';hfBuf='';kbBase=$('ans').value.length;R.open=true;recallJudge(true);}
+  else if(lastWrong){const r=DB.seen[lastWrong.k];if(r&&r.b>0){r.b--;r.o++;}const q=DB.srs[lastWrong.k];if(q){q.b=Math.min(1,GAP.length-1);q.d=today()+GAP[q.b];}
+    (DB.alias[lastWrong.k]=DB.alias[lastWrong.k]||[]).push(lastWrong.text.trim().slice(-60));save();R.bad=Math.max(0,R.bad-1);R.ok++;toast('맞음으로 고치고 별칭으로 기억했어요.');renderRecall();}
+  lastWrong=null;$('okSaid').disabled=true;};
+let paceT=null;
+const paceStop=()=>{clearTimeout(paceT);paceT=null;$('paceBtn').textContent='⏱ 자동 넘김 모드';$('paceBtn').classList.remove('red');};
+function paceStep(){const s=byId[R.id];if(R.i>=s.items.length){paceStop();renderRecall();return;}
+  R.open=false;renderRecall();$('heard').textContent='말해 보세요… 시간이 되면 정답이 열립니다. 틀렸으면 정답이 열린 동안 "틀림"을 누르세요.';
+  paceT=setTimeout(()=>{R.open=true;renderRecall();const it=s.items[R.i];if($('sayAns').checked)speak([ln(it.i+'. '+it.a)]);
+    paceT=setTimeout(()=>{if(R.open&&s.items[R.i]===it)recallJudge(true);paceStep();},1600);},(+$('paceSec').value)*1000);}
+$('paceBtn').onclick=()=>{if(paceT){paceStop();return;}$('paceBtn').textContent='■ 자동 넘김 멈춤';$('paceBtn').classList.add('red');paceStep();};
+$('recallBad').addEventListener('click',()=>{if(paceT){clearTimeout(paceT);paceT=setTimeout(paceStep,600);}});
+$('ansGo').onclick=()=>recallAnswer($('ans').value.slice(kbBase));
+$('ans').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();recallAnswer($('ans').value.slice(kbBase));}});
+$('learnSpeak').onclick=()=>{const s=byId[L.id];speak([ln(s.name+' checklist.'),...s.lines.filter(l=>l.t!=='note').map(l=>ln(l.t==='cond'?l.x:l.i+'. '+l.a+'.'))]);};
+$('pSpeak').onclick=()=>{const p=PST[PT.i];speak([ln(p.n.replace(/^\d\. /,'')+'.'),...p.it.map(t=>ln(t+'.')),...($('pCall').textContent.startsWith('(')?[]:[ln($('pCall').textContent)])]);};
+
+/* ---------- pattern ladder ---------- */
+const LAD=DATA.lad;
+const ladOpen=new Set();
+function renderLadder(){const h=$('ladHide').checked;
+  $('ladder').innerHTML='<thead><tr><th>지점</th><th>파워</th><th>속도</th><th>플랩</th><th>할 일</th></tr></thead><tbody>'+LAD.map((r,i)=>'<tr>'+r.map((c,j)=>{const k=i+'-'+j,hide=h&&j>0&&j<4&&c!=='—'&&!ladOpen.has(k);return `<td class="${j===0?'n':''}${hide?' h':''}" data-k="${k}">${hide?'<span class="hid">?</span>':esc(c)}</td>`;}).join('')+'</tr>').join('')+'</tbody>';}
+$('ladder').onclick=e=>{const td=e.target.closest('td.h');if(!td)return;ladOpen.add(td.dataset.k);renderLadder();};
+$('ladHide').onchange=()=>{ladOpen.clear();renderLadder();};
+
+/* ---------- PATTERN FLIGHT ---------- */
+const FG=DATA.fg;
+const FXY=DATA.fxy;
+let F={rw:'25',g:-1,l:0,dist:0,run:false,raf:0,hint:0,ok:0,skip:0,t0:0,gd:[],len:0,base:0};
+const fX=x=>F.rw==='07'?800-x:x;
+const fSub=t=>t.replace(/\{cs\}/g,($('cs').value||'Cessna 1234X').trim()).replace(/\{d\}/g,F.rw==='25'?'left':'right').replace(/\{D\}/g,F.rw==='25'?'LEFT':'RIGHT').replace(/\{r\}/g,F.rw);
+function fPath(){const X=fX;return `M${X(545)},130 L${X(170)},130 Q${X(150)},130 ${X(150)},150 L${X(150)},340 Q${X(150)},360 ${X(170)},360 L${X(640)},360 Q${X(660)},360 ${X(660)},340 L${X(660)},150 Q${X(660)},130 ${X(640)},130 L${X(380)},130`;}
+function fDraw(){const X=fX;
+  $('fmap').innerHTML=`<rect x="250" y="117" width="300" height="26" fill="#3f454b"/><line x1="262" y1="130" x2="538" y2="130" stroke="#eee" stroke-width="2" stroke-dasharray="14 10"/>
+  <text x="262" y="165" font-size="22" fill="var(--ink)">7</text><text x="518" y="165" font-size="22" fill="var(--ink)">25</text>
+  <text x="672" y="108" font-size="16" fill="var(--ink)" text-anchor="middle">N ↑</text>
+  <path id="fpth" d="${fPath()}" fill="none" stroke="var(--b)" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>
+  <path id="ftrail" d="${fPath()}" fill="none" stroke="var(--b)" stroke-width="4"/>
+  <g id="fgates"></g>
+  <g id="fplane"><path d="M0,-14 L3,-4 L16,2 L3,2 L2,11 L7,15 L-7,15 L-2,11 L-3,2 L-16,2 L-3,-4Z" fill="var(--r)" stroke="#fff" stroke-width="1.5"/></g>`;
+  const pth=$('fpth');F.len=pth.getTotalLength();
+  let from=0;F.gd=FG.map(g=>{const [gx,gy]=typeof g.x==='string'?FXY[g.x]:[g.x,130];const tx=X(gx);let best=from,bd=1e9;
+    for(let d=from;d<=F.len;d+=2){const p=pth.getPointAtLength(d);const dd=(p.x-tx)**2+(p.y-gy)**2;if(dd<bd){bd=dd;best=d;}if(dd>bd+4000&&bd<100)break;}from=best;return best;});
+  $('fgates').innerHTML=F.gd.map((d,i)=>{const p=pth.getPointAtLength(d);return FG[i].L.length?`<circle cx="${p.x}" cy="${p.y}" r="6" fill="var(--y)" stroke="#000"/>`:'';}).join('');
+  const t=$('ftrail');t.setAttribute('stroke-dasharray',`${F.len} ${F.len}`);fPlace();fProf();}
+function fPlace(){const pth=$('fpth');if(!pth)return;const d=Math.min(F.dist,F.len),p=pth.getPointAtLength(d),q=pth.getPointAtLength(Math.min(d+2,F.len));
+  const ang=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90;$('fplane').setAttribute('transform',`translate(${p.x},${p.y}) rotate(${ang})`);
+  $('ftrail').setAttribute('stroke-dashoffset',F.len-d);
+  let i=0;while(i<F.gd.length-1&&F.gd[i+1]<=d)i++;const a=FG[i],b=FG[Math.min(i+1,FG.length-1)],span=(F.gd[i+1]||F.gd[i])-F.gd[i]||1,k=Math.max(0,Math.min(1,(d-F.gd[i])/span));
+  const alt=Math.round(a.alt+(b.alt-a.alt)*k);$('hAlt').textContent=alt;$('hMsl').textContent=alt+533;
+  const g=FG[Math.max(0,F.g>=0?F.g:0)];$('hPh').textContent=fSub(g.ph);$('hIas').textContent=g.ias;$('hPw').textContent=g.pw;$('hFl').textContent=g.fl;
+  const pm=$('fprof').querySelector('#pm');if(pm){const W=$('fprof').clientWidth;pm.setAttribute('cx',8+(W-16)*d/F.len);{const H=$('fprof').clientHeight||70;pm.setAttribute('cy',H-8-alt/1000*(H-18));}}}
+function fProf(){const s=$('fprof'),W=s.clientWidth||600;if(!F.len)return;
+  const H=s.clientHeight||70;const pts=F.gd.map((d,i)=>`${8+(W-16)*d/F.len},${H-8-FG[i].alt/1000*(H-18)}`).join(' ');
+  s.innerHTML=`<line x1="8" x2="${W-8}" y1="${H-8}" y2="${H-8}" stroke="var(--rule)"/><line x1="8" x2="${W-8}" y1="10" y2="10" stroke="var(--rule)" stroke-dasharray="3 4"/><text x="${W-10}" y="22" text-anchor="end" font-size="12" fill="var(--mute)">1000 ft AGL</text><polyline points="${pts}" fill="none" stroke="var(--b)" stroke-width="2"/><circle id="pm" r="6" fill="var(--r)"/>`;fPlace();}
+const roPr=new ResizeObserver(()=>{if(location.hash==='#fly')fProf();});roPr.observe($('fprof'));
+function fShow(){const g=FG[F.g];if(!g){return;}const ln=g.L[F.l];if(HF)voRefresh();
+  if(!ln){$('fWhat').textContent=fSub(g.ph);$('fLine').textContent='';return;}
+  $('fWhat').innerHTML=`<b>${esc(fSub(g.ph))}</b> · 지금 할 말 (${F.l+1}/${g.L.length}) · ${esc(ln[2])}`;
+  const full=fSub(ln[0]);$('fLine').textContent=$('fHint').checked?full.replace(/[A-Za-z]+/g,w=>w[0]+'·'.repeat(Math.min(w.length-1,5))):'?';
+  $('fMsg').textContent='';}
+function fStat(){const t=F.t0?((performance.now()-F.t0)/1000|0):0;$('fStat').innerHTML=`<div>스스로 말함<b>${F.ok}</b></div><div>건너뜀<b>${F.skip}</b></div><div>경과<b>${t}s</b></div>`;}
+function fFly(){const target=F.gd[F.g+1];if(target==null){fEnd();return;}F.run=true;let last=performance.now();
+  const step=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const sp=F.dist<F.gd[3]?45:F.dist>F.gd[13]?40:85;
+    const red=matchMedia('(prefers-reduced-motion: reduce)').matches;F.dist=red?target:Math.min(target,F.dist+sp*dt);fPlace();
+    if(F.dist>=target){F.run=false;F.g++;F.l=0;fPlace();if(FG[F.g].L.length){fShow();if(TTS&&$('sayAns').checked){}}else fFly();return;}
+    F.raf=requestAnimationFrame(step);};F.raf=requestAnimationFrame(step);}
+function fEnd(){F.run=false;$('fWhat').innerHTML='<b>패턴 한 바퀴 완료</b>';$('fLine').textContent=`${F.ok}개 말함 · ${F.skip}개 건너뜀`;$('fMsg').textContent='처음부터 다시 하려면 ▶ 이륙 시작을 누르세요.';HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));fStat();}
+function fAdvance(ok){const g=FG[F.g],ln=g.L[F.l];if(!ln)return;ok?F.ok++:F.skip++;
+  $('fMsg').innerHTML=`${ok?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">정답</span>'} <b class="cl">${esc(fSub(ln[0]))}</b>`;
+  $('fLine').textContent=fSub(ln[0]);F.l++;fStat();$('fAns').value='';fKb=0;
+  setTimeout(()=>{if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
+let fKb=0;
+function flyTry(text){if(F.run||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
+  if(SKIP.test(text)){fAdvance(false);return 'skip';}
+  const key=fSub(ln[1]),G=toks(text);if(frac(key,G)>=.6){fAdvance(true);return 'ok';}
+  $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
+function flyHear(text,isFinal){const r=flyTry(text);if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;}}
+$('fAns').addEventListener('input',()=>{const v=$('fAns').value;if(v.length<fKb)fKb=0;const r=flyTry(v.slice(fKb));if(r==='ok'||r==='skip')fKb=v.length;});
+$('fSaid').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(true);};
+$('fSkip').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(false);};
+$('fHint').onchange=fShow;
+$('fGo').onclick=()=>{cancelAnimationFrame(F.raf);F={...F,g:0,l:0,dist:0,run:false,ok:0,skip:0,t0:performance.now()};fDraw();fShow();fStat();$('fGo').textContent='↺ 처음부터';};
+const fRw=r=>{cancelAnimationFrame(F.raf);F={...F,rw:r,g:-1,l:0,dist:0,run:false};$('f25').setAttribute('aria-pressed',r==='25');$('f07').setAttribute('aria-pressed',r==='07');$('fGo').textContent='▶ 이륙 시작';$('fWhat').textContent='▶ 이륙 시작을 누르면 활주로 정렬부터 시작합니다.';$('fLine').textContent='';fDraw();};
+$('f25').onclick=()=>fRw('25');$('f07').onclick=()=>fRw('07');
+$('fMic').onclick=()=>{if(HF)voStop();else voStart();};
+
+/* ---------- routing & keys ---------- */
+const MODES=['learn','recall','quiz','cockpit','drill','pattern','fly','source'];
+let inited={};
+function route(){const m=MODES.includes(location.hash.slice(1))?location.hash.slice(1):'learn';
+  MODES.forEach(x=>$('s-'+x).classList.toggle('on',x===m));
+  document.querySelectorAll('#modes a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+m));
+  if(m==='learn')renderLearn();if(m==='recall')renderRecall();if(m==='quiz'){if(!Q.cur)newQuiz();renderQuizStat();}
+  if(m==='cockpit'&&!inited.ck){inited.ck=1;ckInit();}if(m==='drill')renderDrill();if(m==='pattern'){renderPat();renderLadder();}if(m==='source')renderSrc();if(m==='fly'&&!inited.fly){inited.fly=1;fDraw();}}
+addEventListener('hashchange',()=>{route();if(HF)voRefresh(true);});
+let rzT;addEventListener('resize',()=>{clearTimeout(rzT);rzT=setTimeout(()=>{if((location.hash.slice(1))==='pattern')drawMap();},150);});
+addEventListener('keydown',e=>{if(/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName))return;const m=location.hash.slice(1)||'learn';
+  if(m==='recall'){if(e.code==='Space'){e.preventDefault();if(!$('recallShow').disabled)$('recallShow').click();}if(e.key==='j')$('recallOk').click();if(e.key==='k')$('recallBad').click();}
+  if(m==='cockpit'&&e.code==='Space'){e.preventDefault();ckPress('say',null);}});
+route();
 }
 </script>
 </body>
