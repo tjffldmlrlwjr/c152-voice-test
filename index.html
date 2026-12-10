@@ -672,14 +672,15 @@ function numSay(t){const n=+t,out=new Set();if(/\./.test(t))return [digits(t)];
   if(n<1000)out.add(w999(n));
   else{out.add(w99(n/1000|0)+' thousand'+(n%1000?' '+w999(n%1000):''));if(n%100===0&&n<10000)out.add(w99(n/100|0)+' hundred');else if(n<10000)out.add(w99(n/100|0)+' '+w99(n%100));}
   if(n>=10&&t.length>=2)out.add(digits(t));return [...out].slice(0,t.length<=2?2:3);}
+const NATO_SAY={A:'alpha',B:'bravo',C:'charlie',D:'delta',E:'echo',F:'foxtrot',G:'golf',H:'hotel',I:'india',J:'juliet',K:'kilo',L:'lima',M:'mike',N:'november',O:'oscar',P:'papa',Q:'quebec',R:'romeo',S:'sierra',T:'tango',U:'uniform',V:'victor',W:'whiskey',X:'x ray',Y:'yankee',Z:'zulu'};
 function sayVariants(text){let t=text.toUpperCase().replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]|"[^"]*"/g,' ').replace(/1\/4"?/g,' QUARTER INCH ').replace(/(\d)-(\d)/g,'$1 TO $2').replace(/\bSHUT\s*OFF\b/g,'SHUTOFF');
   t=t.replace(/[^A-Z0-9. ]/g,' ').replace(/\.(?!\d)/g,' ');
   let parts=[['']];
-  t.split(/\s+/).filter(Boolean).forEach(w=>{let opts;if(/^\d+(\.\d+)?$/.test(w))opts=numSay(w);else if(w in OOV_SAY)opts=[OOV_SAY[w]];else opts=[w.toLowerCase()];
+  t.split(/\s+/).filter(Boolean).forEach(w=>{let opts;if(/^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$/.test(w))opts=[w.split('').map(c=>/\d/.test(c)?ONES[+c]:(NATO_SAY[c]||c.toLowerCase())).join(' ')];else if(/^\d+(\.\d+)?$/.test(w))opts=numSay(w);else if(w in OOV_SAY)opts=[OOV_SAY[w]];else opts=[w.toLowerCase()];
     const nx=[];parts.forEach(p=>opts.forEach(o=>nx.push(p.concat(o))));parts=nx.slice(0,8);});
   return parts.map(p=>p.join(' ').replace(/\s+/g,' ').trim()).filter(Boolean);}
-function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];sayVariants(a+' '+b).forEach(x=>out.add(x));if(b){sayVariants(b).forEach(x=>out.add(x));sayVariants(a).forEach(x=>out.add(x));}else{const w=a.replace(/[\d,]+/g,' ').replace(/\s+/g,' ').trim();if(w)sayVariants(w).forEach(x=>out.add(x));}};
-  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>add(fSub(l[1]),''));const nx=FG[F.g+1];if(nx&&nx.L[0])add(fSub(nx.L[0][1]),'');}}
+function voPhrases(){const out=new Set(['skip','pass']);const add=(a,b)=>{b=String(b).split(' / ')[0];const full=sayVariants(a+' '+b);full.forEach(x=>out.add(x));full.slice(0,2).forEach(x=>{const w=x.split(' ');for(let k=1;k<w.length;k++)out.add(w.slice(0,k).join(' '));});if(b){sayVariants(b).forEach(x=>out.add(x));sayVariants(a).forEach(x=>out.add(x));}else{const w=a.replace(/[\d,]+/g,' ').replace(/\s+/g,' ').trim();if(w)sayVariants(w).forEach(x=>out.add(x));}};
+  if(location.hash==='#fly'){const g=FG[F.g];if(g){g.L.slice(F.l,F.l+2).forEach(l=>add(strip(fSub(l[0])),''));const nx=FG[F.g+1];if(nx&&nx.L[0])add(strip(fSub(nx.L[0][0])),'');}}
   else{const s=byId[R.id];if(s){for(let k=Math.max(0,R.i-1);k<Math.min(s.items.length,R.i+3);k++)add(s.items[k].i,s.items[k].a);}}
   return [...out];}
 function voRefresh(force){if(!VO.model||!VO.ctx||!HF)return;const ph=voPhrases();const key=ph.join('|');if(!force&&key===VO.key)return;VO.key=key;
@@ -715,12 +716,14 @@ function hfHear(text,isFinal){const r=tryMatch(text);
   $('heard').innerHTML=`듣는 중: <b class="cl">${esc(text.trim().slice(-80))}</b>`;
   if(isFinal&&hfBuf.length>160)hfBuf=hfBuf.slice(-80);}
 const STOP=new Set(['THE','AND','IF','A','AN','TO','OF','WITH','INSTALLED','FOR','UNTIL','THEN','IS','RPM','KIAS','KNOTS','KNOT','KTS','DEGREES','DEGREE','PERCENT','FT','FEET','ANNUNCIATOR','ANNUNCIATORS','ATIS','QNH','ELEV','CALLOUT','CTAF','VFE','EMPENNAGE','POH','PF','PM','ABEAM']);
-const UN={ZERO:0,OH:0,ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10,ELEVEN:11,TWELVE:12,THIRTEEN:13,FOURTEEN:14,FIFTEEN:15,SIXTEEN:16,SEVENTEEN:17,EIGHTEEN:18,NINETEEN:19,TWENTY:20,THIRTY:30,FORTY:40,FIFTY:50,SIXTY:60,SEVENTY:70,EIGHTY:80,NINETY:90};
+const UN={NINER:9,ZERO:0,OH:0,ONE:1,TWO:2,THREE:3,FOUR:4,FIVE:5,SIX:6,SEVEN:7,EIGHT:8,NINE:9,TEN:10,ELEVEN:11,TWELVE:12,THIRTEEN:13,FOURTEEN:14,FIFTEEN:15,SIXTEEN:16,SEVENTEEN:17,EIGHTEEN:18,NINETEEN:19,TWENTY:20,THIRTY:30,FORTY:40,FIFTY:50,SIXTY:60,SEVENTY:70,EIGHTY:80,NINETY:90};
 function words2num(ws){const out=[];let cur=null,tot=0,dig=false;const flush=()=>{if(cur!==null||tot){out.push(String(tot+(cur||0)));cur=null;tot=0;}dig=false;};
   for(const w of ws){if(w in UN){if(cur!==null&&(dig||cur<10)&&UN[w]<10&&tot===0){cur=cur*10+UN[w];dig=true;}else if(cur!==null&&UN[w]>=10&&cur%10===0&&cur>=20===false&&cur!==0){cur+=UN[w];}else if(cur!==null&&cur>=20&&cur%10===0&&UN[w]<10){cur+=UN[w];}else if(cur!==null&&cur<100&&tot===0&&UN[w]>=10&&cur>=10){flush();cur=UN[w];}else{cur=(cur||0)+UN[w];}}
     else if(w==='HUNDRED'){cur=(cur||1)*100;}else if(w==='THOUSAND'){tot+=(cur||1)*1000;cur=0;}else{flush();out.push(w);}}
   flush();return out;}
-const toks=t=>words2num(t.toUpperCase().replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
+const NATO={ALPHA:'A',ALFA:'A',BRAVO:'B',CHARLIE:'C',DELTA:'D',ECHO:'E',FOXTROT:'F',GOLF:'G',HOTEL:'H',INDIA:'I',JULIET:'J',KILO:'K',LIMA:'L',MIKE:'M',NOVEMBER:'N',OSCAR:'O',PAPA:'P',QUEBEC:'Q',ROMEO:'R',SIERRA:'S',TANGO:'T',UNIFORM:'U',VICTOR:'V',WHISKEY:'W',WHISKY:'W',XRAY:'X',YANKEE:'Y',ZULU:'Z'};
+const splitCs=w=>/^(?=.*\d)(?=.*[A-Z])[A-Z0-9]+$/.test(w)?(w.match(/\d+|[A-Z]/g)):[w];
+const toks=t=>words2num(t.toUpperCase().replace(/\bX\s*-?\s*RAY\b/g,'XRAY').replace(/,(?!\d)/g,' ').replace(/[^A-Z0-9,\/" ]/g,' ').split(/\s+/).flatMap(splitCs).map(w=>NATO[w]||w).join(' ').replace(/\bSHUT\s*-?\s*OFF\b/g,'SHUTOFF').replace(/1\/4"/g,' QUARTER ').replace(/(\d),(\d)/g,'$1$2').replace(/[^A-Z0-9 ]/g,' ').split(/\s+/).filter(Boolean)).filter(w=>!STOP.has(w)).map(w=>/^\d+$/.test(w)?String(+w):w);
 const strip=t=>t.replace(/\bSTBY\b/g,'STANDBY').replace(/\bGND\b/g,'GROUND').replace(/^- /,'').replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/".*?"/g,' ');
 const ALIAS={BREAKS:'BRAKES',BREAK:'BRAKES',MIXER:'MIXTURE',MIXTURES:'MIXTURE',FLOPS:'FLAPS',FLATS:'FLAPS',FLAP:'FLAPS',BOAT:'BOTH',BOATS:'BOTH',RICHE:'RICH',RIDGE:'RICH',LEEN:'LEAN',LINE:'LEAN',TRAIN:'TRIM',TRUM:'TRIM',STROBES:'STROBE',CHECK:'CHECKED',CHECKS:'CHECKED',CHECKT:'CHECKED',SATE:'SET',SAT:'SET',SETS:'SET',OF:'OFF',AWN:'ON',PRIMARY:'PRIMER',PRIMERS:'PRIMER',MAGNETO:'MAGNETOS',BEAKON:'BEACON',BEACONS:'BEACON',VALVES:'VALVE',BELT:'BELTS'};
 const lev=(a,b)=>{const m=a.length,n=b.length;let d=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){let pr=d[0];d[0]=i;for(let j=1;j<=n;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,pr+(a[i-1]===b[j-1]?0:1));pr=t;}}return d[n];};
@@ -825,9 +828,13 @@ function fAdvance(ok){const g=FG[F.g],ln=g.L[F.l];if(!ln)return;ok?F.ok++:F.skip
   $('fLine').textContent=fSub(ln[0]);F.l++;fStat();$('fAns').value='';fKb=0;
   setTimeout(()=>{if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
 let fKb=0;
+function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=6?1:0;
+  const dp=Array.from({length:n},()=>new Array(G.length+1).fill(0));
+  for(let i=1;i<n;i++)for(let j=1;j<=G.length;j++)dp[i][j]=tokEq(E[i-1],G[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  let best=0;for(let j=0;j<G.length;j++)if(tokEq(E[n-1],G[j]))best=Math.max(best,dp[n-1][j]+1);return best>=n-allow;}
 function flyTry(text){if(F.run||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
   if(SKIP.test(text)){fAdvance(false);return 'skip';}
-  const key=fSub(ln[1]),G=toks(text);if(frac(key,G)>=.6){fAdvance(true);return 'ok';}
+  const G=toks(text);if(seqOk(toks(strip(fSub(ln[0]))),G)){fAdvance(true);return 'ok';}
   $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
 function flyHear(text,isFinal){const r=flyTry(text);if(r==='ok'||r==='skip'){hfBuf='';if(!isFinal)hfSkip=hfPart.length;}}
 $('fAns').addEventListener('input',()=>{const v=$('fAns').value;if(v.length<fKb)fKb=0;const r=flyTry(v.slice(fKb));if(r==='ok'||r==='skip')fKb=v.length;});
