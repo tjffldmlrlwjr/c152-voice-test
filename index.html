@@ -336,17 +336,19 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
 .hud div{padding:6px 8px;border-right:1px solid #262b30;font-size:12px;color:#9aa4ad}
 .hud b{display:block;font:700 22px/1.1 "Barlow Condensed",sans-serif;color:#52e07b;white-space:nowrap}
 @media(max-width:600px){.hud div{padding:4px 5px;font-size:11px}.hud b{font-size:16px}#hPh{font-size:12px!important}#fprof{height:50px}.fnote{display:none}}
-#fprof{width:100%;height:70px;display:block;background:light-dark(#eef2ea,#131a15)}
+#fcv{width:100%;aspect-ratio:16/12;display:block;background:#111}
+@media(max-width:560px){#fcv{aspect-ratio:3/4}}
+@media(orientation:landscape) and (max-height:520px){.fly{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}#fcv{aspect-ratio:auto;height:calc(100vh - 70px)}.hud,.fnote{display:none}}
+
 .say{border:2px solid var(--y);border-radius:10px;padding:12px 14px;background:var(--card)}
 .say .big{font-size:26px}
 </style>
 <section class="sec" id="s-fly">
   <div class="fly">
     <div>
-      <div class="scene"><svg id="fmap" viewBox="110 85 580 300" role="img" aria-label="패턴 비행 애니메이션"></svg></div>
-      <svg id="fprof" aria-label="고도 프로필"></svg>
-      <div class="hud"><div>구간<b id="hPh" style="font-size:16px;white-space:normal">—</b></div><div>고도 AGL<b id="hAlt">0</b></div><div>MSL<b id="hMsl">533</b></div><div>속도 목표<b id="hIas">—</b></div><div>파워<b id="hPw">IDLE</b></div><div>플랩<b id="hFl">UP</b></div></div>
-      <p class="small muted fnote">위에서 내려다본 도식 애니메이션입니다. 지점별 파워·속도·플랩은 불러온 데이터 값이고, 중간 고도는 화면 표시용으로 이어 그린 값입니다. 교신 문구는 FAA AIM 일반 형식입니다.</p>
+      <div class="scene sim"><canvas id="fcv" aria-label="조종석 시점 패턴 비행"></canvas></div>
+      <div class="hud"><div>구간<b id="hPh" style="font-size:16px;white-space:normal">—</b></div><div>고도 AGL<b id="hAlt">0</b></div><div>MSL<b id="hMsl">533</b></div><div>속도 KIAS<b id="hIas">0</b></div><div>RPM<b id="hPw">800</b></div><div>플랩<b id="hFl">0°</b></div></div>
+      <p class="small muted fnote">조종석 시점 연습용 그림입니다. 비행기는 미리 정한 패턴 경로를 따라 움직이고(실제 비행 모델 아님), 지점별 파워·속도·플랩은 불러온 데이터 값을 따릅니다. 바깥 풍경과 산은 단순화한 그림이며 실제 지형이 아닙니다. 계기 눈금(속도계 흰색·초록·노란 호, RPM 초록 호)은 C152 POH 일반 값입니다. 휴대폰은 가로로 돌리면 크게 보입니다.</p>
     </div>
     <div class="flyCtl">
       <div class="say">
@@ -367,6 +369,7 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
         <button id="f25" aria-pressed="true">RWY 25</button><button id="f07" aria-pressed="false">RWY 07</button>
         <label class="small row"><input type="checkbox" id="fHint"> 힌트</label>
       </div>
+      <div class="row" style="margin-top:8px"><span class="small muted">속도</span><button id="fx1" aria-pressed="true">1× 실제</button><button id="fx2" aria-pressed="false">2×</button><button id="fx4" aria-pressed="false">4×</button></div>
       <div class="stat" id="fStat"></div>
     </div>
   </div>
@@ -783,57 +786,207 @@ $('ladHide').onchange=()=>{ladOpen.clear();renderLadder();};
 /* ---------- PATTERN FLIGHT ---------- */
 const FG=DATA.fg;FG.forEach(g=>(g.L||[]).forEach(l=>{if(/^Flaps 10\b/i.test(l[0])&&!String(l[0]).includes('||')){l[0]="Below 85, flaps 10 || White arc, flaps 10 || Below V F E, flaps 10";l[2]="콜아웃 · 속도가 흰색 호 안(VFE 85 KIAS 이하)인지 확인하고 말한 뒤 플랩";}}));
 const FXY=DATA.fxy;
-let F={rw:'25',g:-1,l:0,dist:0,run:false,raf:0,hint:0,ok:0,skip:0,t0:0,gd:[],len:0,base:0};
-const fX=x=>F.rw==='07'?800-x:x;
+let F={rw:'25',g:-1,l:0,dist:0,run:false,raf:0,hint:0,ok:0,skip:0,t0:0,x:1};
 const fSub=t=>t.replace(/\{cs\}/g,($('cs').value||'Cessna 1234X').trim()).replace(/\{d\}/g,F.rw==='25'?'left':'right').replace(/\{D\}/g,F.rw==='25'?'LEFT':'RIGHT').replace(/\{r\}/g,F.rw);
-function fPath(){const X=fX;return `M${X(545)},130 L${X(170)},130 Q${X(150)},130 ${X(150)},150 L${X(150)},340 Q${X(150)},360 ${X(170)},360 L${X(640)},360 Q${X(660)},360 ${X(660)},340 L${X(660)},150 Q${X(660)},130 ${X(640)},130 L${X(380)},130`;}
-function fDraw(){const X=fX;
-  $('fmap').innerHTML=`<rect x="250" y="117" width="300" height="26" fill="#3f454b"/><line x1="262" y1="130" x2="538" y2="130" stroke="#eee" stroke-width="2" stroke-dasharray="14 10"/>
-  <text x="262" y="165" font-size="22" fill="var(--ink)">7</text><text x="518" y="165" font-size="22" fill="var(--ink)">25</text>
-  <text x="672" y="108" font-size="16" fill="var(--ink)" text-anchor="middle">N ↑</text>
-  <path id="fpth" d="${fPath()}" fill="none" stroke="var(--b)" stroke-width="2" stroke-dasharray="6 6" opacity=".6"/>
-  <path id="ftrail" d="${fPath()}" fill="none" stroke="var(--b)" stroke-width="4"/>
-  <g id="fgates"></g>
-  <g id="fplane"><path d="M0,-14 L3,-4 L16,2 L3,2 L2,11 L7,15 L-7,15 L-2,11 L-3,2 L-16,2 L-3,-4Z" fill="var(--r)" stroke="#fff" stroke-width="1.5"/></g>`;
-  const pth=$('fpth');F.len=pth.getTotalLength();
-  let from=0;F.gd=FG.map(g=>{const [gx,gy]=typeof g.x==='string'?FXY[g.x]:[g.x,130];const tx=X(gx);let best=from,bd=1e9;
-    for(let d=from;d<=F.len;d+=2){const p=pth.getPointAtLength(d);const dd=(p.x-tx)**2+(p.y-gy)**2;if(dd<bd){bd=dd;best=d;}if(dd>bd+4000&&bd<100)break;}from=best;return best;});
-  $('fgates').innerHTML=F.gd.map((d,i)=>{const p=pth.getPointAtLength(d);return FG[i].L.length?`<circle cx="${p.x}" cy="${p.y}" r="6" fill="var(--y)" stroke="#000"/>`:'';}).join('');
-  const t=$('ftrail');t.setAttribute('stroke-dasharray',`${F.len} ${F.len}`);fPlace();fProf();}
-function fPlace(){const pth=$('fpth');if(!pth)return;const d=Math.min(F.dist,F.len),p=pth.getPointAtLength(d),q=pth.getPointAtLength(Math.min(d+2,F.len));
-  const ang=Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90;$('fplane').setAttribute('transform',`translate(${p.x},${p.y}) rotate(${ang})`);
-  $('ftrail').setAttribute('stroke-dashoffset',F.len-d);
-  let i=0;while(i<F.gd.length-1&&F.gd[i+1]<=d)i++;const a=FG[i],b=FG[Math.min(i+1,FG.length-1)],span=(F.gd[i+1]||F.gd[i])-F.gd[i]||1,k=Math.max(0,Math.min(1,(d-F.gd[i])/span));
-  const alt=Math.round(a.alt+(b.alt-a.alt)*k);$('hAlt').textContent=alt;$('hMsl').textContent=alt+533;
-  const g=FG[Math.max(0,F.g>=0?F.g:0)];$('hPh').textContent=fSub(g.ph);$('hIas').textContent=g.ias;$('hPw').textContent=g.pw;$('hFl').textContent=g.fl;
-  const pm=$('fprof').querySelector('#pm');if(pm){const W=$('fprof').clientWidth;pm.setAttribute('cx',8+(W-16)*d/F.len);{const H=$('fprof').clientHeight||70;pm.setAttribute('cy',H-8-alt/1000*(H-18));}}}
-function fProf(){const s=$('fprof'),W=s.clientWidth||600;if(!F.len)return;
-  const H=s.clientHeight||70;const pts=F.gd.map((d,i)=>`${8+(W-16)*d/F.len},${H-8-FG[i].alt/1000*(H-18)}`).join(' ');
-  s.innerHTML=`<line x1="8" x2="${W-8}" y1="${H-8}" y2="${H-8}" stroke="var(--rule)"/><line x1="8" x2="${W-8}" y1="10" y2="10" stroke="var(--rule)" stroke-dasharray="3 4"/><text x="${W-10}" y="22" text-anchor="end" font-size="12" fill="var(--mute)">1000 ft AGL</text><polyline points="${pts}" fill="none" stroke="var(--b)" stroke-width="2"/><circle id="pm" r="6" fill="var(--r)"/>`;fPlace();}
-const roPr=new ResizeObserver(()=>{if(location.hash==='#fly')fProf();});roPr.observe($('fprof'));
+/* ---------- cockpit flight simulation (kinematic, scripted pattern) ----------
+   Not a flight model: the airplane follows a pre-planned pattern path. Speeds/altitudes
+   at the gates come from the loaded data where numeric; everything else is generic C152-like. */
+const SIMK={ELEV:533,RWLEN:3200,RWW:60,KT:1.68781};
+const SIM={pth:null,S:null,SG:[],st:null,bank:0,vs:0,pitch:0,lastAlt:0,rpm:800,rpmT:800,flap:0,flapT:0,light:true,prevH:0,tr:0,cvs:null,ctx:null,W:0,H:0,dpr:1,ground:null,mtn:null};
+const d2r=d=>d*Math.PI/180,r2d=r=>r*180/Math.PI,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),lerp=(a,b,k)=>a+(b-a)*k;
+const wrap=h=>((h%360)+360)%360,hdiff=(a,b)=>((b-a+540)%360)-180;
+function simBuild(){
+  const rw=F.rw,u70=[Math.sin(d2r(70)),Math.cos(d2r(70))];
+  const W0=[0,0],E0=[u70[0]*SIMK.RWLEN,u70[1]*SIMK.RWLEN];
+  const H0=rw==='25'?250:70,start=rw==='25'?E0:W0,turn=rw==='25'?-1:1;
+  // path sampling
+  const P={x:[],y:[],h:[],s:[]};let x=start[0],y=start[1],h=H0,s=0;const ds=10;
+  const push=()=>{P.x.push(x);P.y.push(y);P.h.push(h);P.s.push(s);};push();
+  const straight=L=>{const n=Math.max(1,Math.round(L/ds)),st=L/n;for(let i=0;i<n;i++){x+=Math.sin(d2r(h))*st;y+=Math.cos(d2r(h))*st;s+=st;push();}};
+  const arc=(deg,R)=>{const L=Math.abs(d2r(deg))*R,n=Math.max(2,Math.round(L/ds)),st=L/n,dh=deg/n;
+    for(let i=0;i<n;i++){h=wrap(h+dh/2);x+=Math.sin(d2r(h))*st;y+=Math.cos(d2r(h))*st;h=wrap(h+dh/2);s+=st;push();}};
+  const Rv=(kt,bk)=>{const v=kt*SIMK.KT;return v*v/(32.2*Math.tan(d2r(bk)));};
+  const S={};
+  const VR=550,LO=650,FTperFT=9.9; // ground roll to Vr / liftoff; climb gradient (ft per ft)
+  S.vr=VR;S.lo=LO;S.t1=LO+720*FTperFT;S.lvl=LO+1000*FTperFT;
+  straight(S.t1);                          // takeoff roll + upwind climb
+  const R1=Rv(69,20);arc(90*turn,R1);S.t1e=s;  // crosswind turn
+  straight(800);S.t2=s;
+  arc(90*turn,R1);S.dw=s;                  // downwind turn
+  // along-axis coordinate a (from takeoff threshold, + in takeoff direction)
+  const ax=[Math.sin(d2r(H0)),Math.cos(d2r(H0))],A=(px,py)=>(px-start[0])*ax[0]+(py-start[1])*ax[1];
+  const C=(px,py)=>Math.abs((px-start[0])*ax[1]-(py-start[1])*ax[0]); // lateral offset to pattern side
+  const D=C(x,y),TD=800,mid=SIMK.RWLEN/2;
+  const aNow=A(x,y);straight(aNow-mid);S.mid=s;straight(mid-TD);S.abm=s;
+  const Rb=Rv(72,25),Rf=Rv(66,25),Lf=5200,Eb=Lf-TD-Rb+Rf; // final length after turn
+  straight(TD+Eb);S.b1=s;arc(90*turn,Rb);
+  const Lb=Math.max(200,C(x,y)-Rf);straight(Lb);S.f1=s;arc(90*turn,Rf);S.f2=s;
+  const toTD=TD-A(x,y);S.td=s+toTD;straight(toTD+650);S.ex1=s;
+  arc(90*turn,90);straight(150);S.ex=s;straight(1);
+  S.end=s;S.D=D;
+  // altitude profile (AGL) by distance
+  const altK=[[0,0],[S.lo,0],[S.lvl,1000],[S.abm,1000],[S.b1,650],[S.f2,400],[S.td,0],[S.end,0]];
+  const altAt=q=>{if(q<=S.lo)return 0;for(let i=1;i<altK.length;i++)if(q<=altK[i][0]){const [s0,a0]=altK[i-1],[s1,a1]=altK[i];let k=(q-s0)/(s1-s0||1);
+      if(i===6){k=1-Math.pow(1-k,1.15);} return a0+(a1-a0)*k;}return 0;};
+  const spdK=[[S.vr,50],[S.lo,55],[S.lo+900,69],[S.lvl,69],[S.lvl+2500,90],[S.abm,90],[S.abm+1800,76],[S.b1,72],[S.f2,66],[S.td-400,62],[S.td,53],[S.td+550,16],[S.ex1,14],[S.end,10]];
+  const spdAt=q=>{if(q<S.vr)return 50*Math.sqrt(Math.max(q,0)/S.vr);for(let i=1;i<spdK.length;i++)if(q<=spdK[i][0]){const [s0,v0]=spdK[i-1],[s1,v1]=spdK[i];return v0+(v1-v0)*(q-s0)/(s1-s0||1);}return 10;};
+  const sAtAlt=(a,from,to)=>{for(let q=from;q<=to;q+=5)if(Math.abs(altAt(q)-a)<1||(from<to&&altAt(q)>=a&&altAt(from)<a)||(altAt(from)>a&&altAt(q)<=a))return q;return from;};
+  // gates (index → path distance)
+  const G=[0,15,0.16*S.vr,S.vr,sAtAlt(50,S.lo,S.lvl),sAtAlt(500,S.lo,S.lvl),S.t1,S.dw,S.mid,S.abm,S.b1,S.f2,sAtAlt(200,S.f2,S.td),S.td,S.ex];
+  SIM.pth=P;SIM.S=S;SIM.altAt=altAt;SIM.spdAt=spdAt;SIM.SG=FG.map((g,i)=>G[i]!=null?G[i]:S.end*i/(FG.length-1));
+  SIM.start=start;SIM.W0=W0;SIM.E0=E0;SIM.turn=turn;
+  SIM.st={s:0,t:0};SIM.rpm=SIM.rpmT=800;SIM.flap=SIM.flapT=0;SIM.light=true;SIM.bank=0;SIM.vs=0;SIM.pitch=0;SIM.tr=0;SIM.trail=[];
+  if(!SIM.ground)simWorld();}
+function simAt(q){const P=SIM.pth,n=P.s.length;let i=clamp(Math.floor(q/10),0,n-2);while(i<n-2&&P.s[i+1]<q)i++;while(i>0&&P.s[i]>q)i--;
+  const k=clamp((q-P.s[i])/((P.s[i+1]-P.s[i])||1),0,1);const dh=hdiff(P.h[i],P.h[i+1]);
+  return {x:lerp(P.x[i],P.x[i+1],k),y:lerp(P.y[i],P.y[i+1],k),h:wrap(P.h[i]+dh*k),i};}
+function simWorld(){let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const g=[];const pal=['#8f9a6a','#a39a74','#7f8f62','#b2a882','#93a072','#9c8f6c','#6f8458','#a8a38a'];
+  for(let i=0;i<420;i++){const r=3000+Math.pow(rnd(),.7)*42000,a=rnd()*Math.PI*2,cx=1600+Math.sin(a)*r,cy=600+Math.cos(a)*r,w=600+rnd()*1600,l=600+rnd()*1600,rot=d2r(rnd()<.6?0:rnd()*90);
+    const c=Math.cos(rot),s=Math.sin(rot),pts=[[-w,-l],[w,-l],[w,l],[-w,l]].map(([px,py])=>[cx+px*c-py*s,cy+px*s+py*c,0]);g.push({p:pts,c:pal[(rnd()*pal.length)|0],r});}
+  // a river band north of the field and a road
+  const band=(x0,y0,x1,y1,w,c)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),nx=-dy/L*w,ny=dx/L*w;g.push({p:[[x0+nx,y0+ny,0],[x1+nx,y1+ny,0],[x1-nx,y1-ny,0],[x0-nx,y0-ny,0]],c,r:0,band:1});};
+  for(let k=-6;k<6;k++)band(k*5000,1800+Math.sin(k)*500,(k+1)*5000,1800+Math.sin(k+1)*500,140,'#6f8a8c');
+  band(-30000,-5200,34000,-4200,40,'#585b5c');band(-3000,-26000,-1800,26000,40,'#585b5c');
+  SIM.ground=g;
+  // simplified mountain ridges (not surveyed terrain): [azimuth from field, distance ft, height ft MSL]
+  const ridge=(a0,a1,dist,hmin,hmax,n)=>{const pts=[];for(let i=0;i<=n;i++){const a=d2r(lerp(a0,a1,i/n)),h=hmin+(hmax-hmin)*Math.pow(Math.sin(Math.PI*i/n),.8)*(0.65+0.35*rnd());pts.push([1600+Math.sin(a)*dist,600+Math.cos(a)*dist,h-SIMK.ELEV]);}return pts;};
+  SIM.mtn=[{p:ridge(-20,40,160000,3000,9500,40),c:'#8d96a3'},{p:ridge(150,250,45000,1200,5200,36),c:'#7d8a72'},{p:ridge(255,330,26000,600,1500,24),c:'#8a9172'},{p:ridge(60,120,60000,1500,3200,20),c:'#88907a'}];}
+/* camera / projection */
+function simCam(){const st=SIM.st,p=simAt(st.s),alt=SIM.altAt(st.s);return {x:p.x,y:p.y,z:alt+5,h:p.h,th:d2r(SIM.pitch),ph:-d2r(SIM.bank)};}
+function simProj(c,P){const dx=P[0]-c.x,dy=P[1]-c.y,dz=P[2]-c.z,sh=Math.sin(d2r(c.h)),ch=Math.cos(d2r(c.h));
+  const X=dx*ch-dy*sh,Y=dx*sh+dy*ch,Z=dz;const ct=Math.cos(c.th),stt=Math.sin(c.th);const f=Y*ct+Z*stt,u=-Y*stt+Z*ct;
+  const cp=Math.cos(c.ph),sp=Math.sin(c.ph);return [X*cp+u*sp,u*cp-X*sp,f];}
+function simPoly(ctx,c,pts,fill,V){const cam=pts.map(p=>simProj(c,p)),N=4;const out=[];
+  for(let i=0;i<cam.length;i++){const a=cam[i],b=cam[(i+1)%cam.length];const ai=a[2]>N,bi=b[2]>N;if(ai)out.push(a);
+    if(ai!==bi){const k=(N-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,N]);}}
+  if(out.length<3)return;ctx.beginPath();out.forEach((q,i)=>{const sx=V.cx+V.f*q[0]/q[2],sy=V.cy-V.f*q[1]/q[2];i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy);});ctx.closePath();ctx.fillStyle=fill;ctx.fill();}
+function simRwPts(a0,a1,c0,c1,z=0){const u=[Math.sin(d2r(70)),Math.cos(d2r(70))],n=[-u[1],u[0]];const P=(a,c)=>[u[0]*a+n[0]*c,u[1]*a+n[1]*c,z];return [P(a0,c0),P(a1,c0),P(a1,c1),P(a0,c1)];}
+function simDraw(){const cv=SIM.cvs;if(!cv||!SIM.st)return;const ctx=SIM.ctx,W=SIM.W,H=SIM.H,dpr=SIM.dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+  const portrait=H>W*.95,oh=Math.round(H*(portrait?.5:.56));const V={cx:W/2,cy:oh*.46,f:W*.75};const c=simCam();
+  ctx.save();ctx.beginPath();ctx.rect(0,0,W,oh);ctx.clip();
+  // sky + ground split by horizon line
+  const far=1e7,hp=a=>{const q=simProj(c,[c.x+Math.sin(d2r(c.h+a))*far,c.y+Math.cos(d2r(c.h+a))*far,c.z]);return [V.cx+V.f*q[0]/q[2],V.cy-V.f*q[1]/q[2]];};
+  const L=hp(-70),R=hp(70),sk=ctx.createLinearGradient(0,0,0,oh);sk.addColorStop(0,'#5d8fc8');sk.addColorStop(1,'#cfe0ef');ctx.fillStyle=sk;ctx.fillRect(0,0,W,oh);
+  const ex=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],A=ex(L,R,-6),B=ex(L,R,7),dn=Math.cos(c.ph)>=0?1:-1;
+  ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.lineTo(B[0]+(-(B[1]-A[1]))*10*dn,B[1]+(B[0]-A[0])*10*dn);ctx.lineTo(A[0]+(-(B[1]-A[1]))*10*dn,A[1]+(B[0]-A[0])*10*dn);ctx.closePath();ctx.fillStyle='#98a07a';ctx.fill();
+  // haze band
+  SIM.mtn.forEach(m=>{const pts=m.p.concat([[m.p[m.p.length-1][0],m.p[m.p.length-1][1],-c.z-200],[m.p[0][0],m.p[0][1],-c.z-200]]);simPoly(ctx,c,pts,m.c,V);});
+  SIM.ground.forEach(g=>simPoly(ctx,c,g.p,g.c,V));
+  // airport: apron, taxiway, runway, markings
+  simPoly(ctx,c,simRwPts(-150,SIMK.RWLEN+150,-260,-160),'#7a7b78',V);
+  simPoly(ctx,c,simRwPts(-150,SIMK.RWLEN+150,-150,150),'#9a9b8c',V);
+  simPoly(ctx,c,simRwPts(0,SIMK.RWLEN,-30,30),'#46484a',V);
+  for(let a=180;a<SIMK.RWLEN-180;a+=200)simPoly(ctx,c,simRwPts(a,a+120,-1.5,1.5),'#f2f2f2',V);
+  [[0,1],[SIMK.RWLEN,-1]].forEach(([a0,dir])=>{for(let k=-3;k<=3;k++){if(!k)continue;const cc=k*7.5;simPoly(ctx,c,simRwPts(a0+dir*20,a0+dir*170,cc-2.2,cc+2.2),'#f2f2f2',V);}
+    simPoly(ctx,c,simRwPts(a0+dir*900,a0+dir*1050,-12,-4),'#f2f2f2',V);simPoly(ctx,c,simRwPts(a0+dir*900,a0+dir*1050,4,12),'#f2f2f2',V);});
+  ctx.restore();
+  // cockpit frame
+  ctx.fillStyle='#22262a';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(W*.06,0);ctx.lineTo(W*.02,oh);ctx.lineTo(0,oh);ctx.fill();
+  ctx.beginPath();ctx.moveTo(W,0);ctx.lineTo(W*.94,0);ctx.lineTo(W*.98,oh);ctx.lineTo(W,oh);ctx.fill();ctx.fillRect(0,0,W,Math.max(4,oh*.03));
+  ctx.fillStyle='#2d3236';ctx.beginPath();ctx.moveTo(W*.18,oh);ctx.quadraticCurveTo(W*.5,oh*.86,W*.82,oh);ctx.fill();
+  simPanel(ctx,0,oh,W,H-oh,portrait);}
+/* ---------- instrument panel ---------- */
+function gFace(ctx,x,y,r,label){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.arc(0,0,r+3,0,7);ctx.fillStyle='#3a3f44';ctx.fill();ctx.beginPath();ctx.arc(0,0,r,0,7);ctx.fillStyle='#0d0f11';ctx.fill();
+  if(label){ctx.fillStyle='#9aa4ad';ctx.font=`${Math.max(8,r*.14)}px system-ui`;ctx.textAlign='center';ctx.fillText(label,0,-r*.28);}ctx.restore();}
+function gTicks(ctx,x,y,r,a0,a1,v0,v1,step,major,fmt){ctx.save();ctx.translate(x,y);ctx.strokeStyle='#e8e8e8';ctx.fillStyle='#e8e8e8';ctx.font=`${Math.max(8,r*.16)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+  for(let v=v0;v<=v1+1e-6;v+=step){const a=d2r(lerp(a0,a1,(v-v0)/(v1-v0))-90),mj=Math.abs(v/major-Math.round(v/major))<1e-6;ctx.lineWidth=mj?2:1;
+    ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.92,Math.sin(a)*r*.92);ctx.lineTo(Math.cos(a)*r*(mj?.76:.84),Math.sin(a)*r*(mj?.76:.84));ctx.stroke();
+    if(mj&&fmt)ctx.fillText(fmt(v),Math.cos(a)*r*.6,Math.sin(a)*r*.6);}ctx.restore();}
+function gArc(ctx,x,y,r,a0,a1,v0,v1,va,vb,col,w){const A=v=>d2r(lerp(a0,a1,(v-v0)/(v1-v0))-90);ctx.save();ctx.beginPath();ctx.arc(x,y,r*.95,A(va),A(vb));ctx.strokeStyle=col;ctx.lineWidth=w;ctx.stroke();ctx.restore();}
+function gNeedle(ctx,x,y,r,ang,len,w,col){ctx.save();ctx.translate(x,y);ctx.rotate(d2r(ang));ctx.beginPath();ctx.moveTo(-w,r*.12);ctx.lineTo(0,-r*len);ctx.lineTo(w,r*.12);ctx.closePath();ctx.fillStyle=col||'#f4f4f4';ctx.fill();ctx.beginPath();ctx.arc(0,0,r*.07,0,7);ctx.fillStyle='#555';ctx.fill();ctx.restore();}
+function simPanel(ctx,X,Y,W,H,portrait){ctx.fillStyle='#4a4f55';ctx.fillRect(X,Y,W,H);ctx.fillStyle='#3f444a';ctx.fillRect(X,Y,W,4);
+  const st=SIM.st,ias=SIM.ias||0,alt=SIM.altAt(st.s),msl=alt+SIMK.ELEV,hd=simAt(st.s).h;
+  const cols=portrait?3:4,rows=portrait?3:2,cw=W/cols,rh=H/rows,r=Math.min(cw,rh)*.42;
+  const cell=(i,j)=>[X+cw*(i+.5),Y+rh*(j+.5)];
+  // ASI 0-160 kt (C152 POH markings: white 35-85, green 40-111, yellow 111-149, red 149)
+  {const [x,y]=cell(0,0),a0=20,a1=340,v0=0,v1=160;gFace(ctx,x,y,r,'KNOTS');gArc(ctx,x,y,r*.98,a0,a1,v0,v1,35,85,'#f2f2f2',r*.07);gArc(ctx,x,y,r,a0,a1,v0,v1,40,111,'#2fbf4f',r*.07);gArc(ctx,x,y,r,a0,a1,v0,v1,111,149,'#e8c534',r*.07);gArc(ctx,x,y,r,a0,a1,v0,v1,148,150,'#e03a3a',r*.1);
+   gTicks(ctx,x,y,r,a0,a1,v0,v1,10,20,v=>v?v:'');gNeedle(ctx,x,y,r,lerp(a0,a1,clamp(ias,0,160)/160),.8,r*.05);}
+  // Attitude
+  {const [x,y]=cell(1,0);ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.clip();ctx.translate(x,y);ctx.rotate(-d2r(SIM.bank));const py=SIM.pitch*r/22;
+   ctx.fillStyle='#3f86c9';ctx.fillRect(-r*2,-r*2+py,r*4,r*2);ctx.fillStyle='#8a5a32';ctx.fillRect(-r*2,py,r*4,r*2);ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-r*2,py);ctx.lineTo(r*2,py);ctx.stroke();
+   ctx.lineWidth=1;for(const p of [-20,-10,10,20]){const yy=py-p*r/22;ctx.beginPath();ctx.moveTo(-r*(Math.abs(p)===10?.25:.4),yy);ctx.lineTo(r*(Math.abs(p)===10?.25:.4),yy);ctx.stroke();}ctx.restore();
+   ctx.save();ctx.translate(x,y);ctx.strokeStyle='#f0a020';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-r*.55,0);ctx.lineTo(-r*.18,0);ctx.lineTo(-r*.08,r*.1);ctx.moveTo(r*.55,0);ctx.lineTo(r*.18,0);ctx.lineTo(r*.08,r*.1);ctx.stroke();ctx.beginPath();ctx.arc(0,0,3,0,7);ctx.fillStyle='#f0a020';ctx.fill();
+   ctx.strokeStyle='#fff';ctx.lineWidth=1.5;for(const b of [-60,-30,-20,-10,0,10,20,30,60]){const a=d2r(b-90);ctx.beginPath();ctx.moveTo(Math.cos(a)*r*.86,Math.sin(a)*r*.86);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);ctx.stroke();}
+   ctx.rotate(-d2r(SIM.bank));ctx.fillStyle='#fff';ctx.beginPath();ctx.moveTo(0,-r*.84);ctx.lineTo(-r*.05,-r*.74);ctx.lineTo(r*.05,-r*.74);ctx.fill();ctx.restore();
+   ctx.beginPath();ctx.arc(x,y,r+2,0,7);ctx.strokeStyle='#3a3f44';ctx.lineWidth=4;ctx.stroke();}
+  // Altimeter (MSL)
+  {const [x,y]=cell(2,0);gFace(ctx,x,y,r,'ALT');gTicks(ctx,x,y,r,0,360,0,1000,20,100,v=>v<1000?v/100:'');ctx.fillStyle='#9aa4ad';ctx.font=`${Math.max(8,r*.13)}px system-ui`;ctx.textAlign='center';ctx.fillText('29.92',x+r*.42,y+r*.05);
+   gNeedle(ctx,x,y,r,(msl/10000)*360,.5,r*.09);gNeedle(ctx,x,y,r,(msl%1000)/1000*360,.82,r*.045);}
+  // Turn coordinator
+  const tcCell=portrait?cell(0,1):cell(0,1);{const [x,y]=tcCell;gFace(ctx,x,y,r,'');ctx.save();ctx.translate(x,y);ctx.fillStyle='#e8e8e8';ctx.font=`${Math.max(8,r*.14)}px system-ui`;ctx.textAlign='center';ctx.fillText('L',-r*.75,r*.45);ctx.fillText('R',r*.75,r*.45);ctx.fillText('2 MIN',0,r*.55);
+   ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const a of [0,15,-15]){const aa=d2r(a+(a?0:0));ctx.beginPath();ctx.moveTo(-Math.cos(d2r(a))*r*.9,Math.sin(d2r(a))*r*.9);ctx.lineTo(-Math.cos(d2r(a))*r*.75,Math.sin(d2r(a))*r*.75);ctx.stroke();ctx.beginPath();ctx.moveTo(Math.cos(d2r(a))*r*.9,Math.sin(d2r(a))*r*.9);ctx.lineTo(Math.cos(d2r(a))*r*.75,Math.sin(d2r(a))*r*.75);ctx.stroke();}
+   ctx.rotate(d2r(clamp(SIM.tr/3*15,-30,30)));ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-r*.62,0);ctx.lineTo(r*.62,0);ctx.moveTo(0,0);ctx.lineTo(0,-r*.18);ctx.stroke();ctx.restore();
+   ctx.fillStyle='#ddd';ctx.fillRect(x-r*.35,y+r*.18,r*.7,r*.14);ctx.beginPath();ctx.arc(x,y+r*.25,r*.06,0,7);ctx.fillStyle='#111';ctx.fill();}
+  // Heading indicator
+  {const [x,y]=cell(1,1);gFace(ctx,x,y,r,'');ctx.save();ctx.translate(x,y);ctx.rotate(-d2r(hd));ctx.strokeStyle='#e8e8e8';ctx.fillStyle='#e8e8e8';ctx.font=`bold ${Math.max(8,r*.17)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+   for(let a=0;a<360;a+=10){ctx.save();ctx.rotate(d2r(a));ctx.lineWidth=a%30?1:2;ctx.beginPath();ctx.moveTo(0,-r*.92);ctx.lineTo(0,-r*(a%30?.84:.78));ctx.stroke();if(a%30===0)ctx.fillText(({0:'N',90:'E',180:'S',270:'W'})[a]||a/10,0,-r*.62);ctx.restore();}ctx.restore();
+   ctx.save();ctx.translate(x,y);ctx.strokeStyle='#f0a020';ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,-r*.3);ctx.lineTo(0,r*.3);ctx.moveTo(-r*.25,-r*.05);ctx.lineTo(r*.25,-r*.05);ctx.moveTo(-r*.1,r*.25);ctx.lineTo(r*.1,r*.25);ctx.stroke();ctx.fillStyle='#f0a020';ctx.beginPath();ctx.moveTo(0,-r*.98);ctx.lineTo(-r*.06,-r*.88);ctx.lineTo(r*.06,-r*.88);ctx.fill();ctx.restore();}
+  // VSI ±2000
+  {const [x,y]=cell(2,1);gFace(ctx,x,y,r,'VSI');const a=v=>-90+clamp(v,-2000,2000)/2000*170;ctx.save();ctx.translate(x,y);ctx.strokeStyle='#e8e8e8';ctx.fillStyle='#e8e8e8';ctx.font=`${Math.max(8,r*.16)}px system-ui`;ctx.textAlign='center';ctx.textBaseline='middle';
+   for(let v=-2000;v<=2000;v+=500){const t=d2r(a(v));ctx.lineWidth=v%1000?1:2;ctx.beginPath();ctx.moveTo(Math.cos(t)*r*.92,Math.sin(t)*r*.92);ctx.lineTo(Math.cos(t)*r*.78,Math.sin(t)*r*.78);ctx.stroke();if(v%1000===0&&Math.abs(v)<2000)ctx.fillText(Math.abs(v/100),Math.cos(t)*r*.6,Math.sin(t)*r*.6);}ctx.restore();
+   gNeedle(ctx,x,y,r,a(SIM.vs)+90,.82,r*.045);}
+  // Tachometer + flaps
+  const tc=portrait?cell(0,2):cell(3,0);{const [x,y]=tc;const a0=-130,a1=130,v0=0,v1=3500;gFace(ctx,x,y,r,'RPM ×100');gArc(ctx,x,y,r,a0,a1,v0,v1,1900,2550,'#2fbf4f',r*.07);gArc(ctx,x,y,r,a0,a1,v0,v1,2540,2560,'#e03a3a',r*.1);
+   gTicks(ctx,x,y,r,a0,a1,v0,v1,100,500,v=>v/100);gNeedle(ctx,x,y,r,lerp(a0,a1,SIM.rpm/3500),.8,r*.05);}
+  const fc=portrait?cell(1,2):cell(3,1);{const [x,y]=fc;ctx.fillStyle='#0d0f11';ctx.fillRect(x-r*.9,y-r*.75,r*1.8,r*1.5);ctx.fillStyle='#9aa4ad';ctx.font=`${Math.max(9,r*.17)}px system-ui`;ctx.textAlign='left';ctx.textBaseline='middle';
+   ctx.fillText('FLAPS',x-r*.8,y-r*.55);[0,10,20,30].forEach((f,i)=>{const yy=y-r*.3+i*r*.28;ctx.fillStyle='#e8e8e8';ctx.fillText(f+'°',x-r*.1,yy);ctx.fillRect(x-r*.45,yy,r*.25,1);});
+   const yy=y-r*.3+SIM.flap/10*r*.28;ctx.fillStyle='#f0a020';ctx.beginPath();ctx.moveTo(x-r*.15,yy);ctx.lineTo(x-r*.42,yy-r*.08);ctx.lineTo(x-r*.42,yy+r*.08);ctx.fill();
+   ctx.fillStyle=SIM.light?'#ffe680':'#444';ctx.beginPath();ctx.arc(x+r*.62,y-r*.55,r*.09,0,7);ctx.fill();ctx.fillStyle='#9aa4ad';ctx.font=`${Math.max(8,r*.12)}px system-ui`;ctx.fillText('LDG',x+r*.45,y-r*.35);}
+  // minimap
+  const mc=portrait?cell(2,2):null;if(mc){const [x,y]=mc;simMini(ctx,x-r,y-r*.8,r*2,r*1.6);}else simMini(ctx,X+W*.78,Y-H*.62,W*.15,H*.5);}
+function simMini(ctx,x,y,w,h){const P=SIM.pth;if(!P)return;let mnx=1e9,mny=1e9,mxx=-1e9,mxy=-1e9;P.x.forEach((v,i)=>{mnx=Math.min(mnx,v);mxx=Math.max(mxx,v);mny=Math.min(mny,P.y[i]);mxy=Math.max(mxy,P.y[i]);});
+  const sc=Math.min((w-10)/(mxx-mnx),(h-10)/(mxy-mny)),ox=x+w/2-(mnx+mxx)/2*sc,oy=y+h/2+(mny+mxy)/2*sc,T=(px,py)=>[ox+px*sc,oy-py*sc];
+  ctx.fillStyle='rgba(13,15,17,.85)';ctx.fillRect(x,y,w,h);ctx.strokeStyle='#666';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...T(...SIM.W0));ctx.lineTo(...T(...SIM.E0));ctx.stroke();
+  ctx.strokeStyle='rgba(120,180,255,.45)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<P.x.length;i+=4){const q=T(P.x[i],P.y[i]);i?ctx.lineTo(...q):ctx.moveTo(...q);}ctx.stroke();
+  SIM.SG.forEach((q,i)=>{if(!FG[i]||!FG[i].L.length)return;const p=simAt(q),t=T(p.x,p.y);ctx.fillStyle=i<=F.g?'#666':'#e8c534';ctx.beginPath();ctx.arc(t[0],t[1],2.2,0,7);ctx.fill();});
+  const p=simAt(SIM.st.s),t=T(p.x,p.y);ctx.fillStyle='#ff5a4a';ctx.beginPath();ctx.arc(t[0],t[1],3.5,0,7);ctx.fill();ctx.fillStyle='#9aa4ad';ctx.font='9px system-ui';ctx.fillText('N↑',x+4,y+10);}
+/* state update */
+function simStep(dt){const st=SIM.st,q0=st.s;let v=SIM.spdAt(q0);const vf=Math.max(v*SIMK.KT,q0<SIM.S.vr?4:0);st.s=Math.min(SIM.S.end,q0+vf*dt);st.t+=dt;
+  const a0=SIM.altAt(q0),a1=SIM.altAt(st.s);const vsT=dt>0?(a1-a0)/dt*60:0;SIM.vs+=(vsT-SIM.vs)*Math.min(1,dt*1.5);SIM.ias=SIM.spdAt(st.s);
+  const p0=simAt(q0),p1=simAt(st.s);const trT=dt>0?hdiff(p0.h,p1.h)/dt:0;SIM.tr+=(trT-SIM.tr)*Math.min(1,dt*2);
+  const air=a1>1,bankT=air?clamp(r2d(Math.atan(d2r(SIM.tr)*vf/32.2)),-35,35):0;SIM.bank+=(bankT-SIM.bank)*Math.min(1,dt*1.2);
+  const gam=vf>1?r2d(Math.atan((SIM.vs/60)/vf)):0;let pT=air?gam+clamp(3+(80-SIM.ias)*.12,0,9):0;
+  if(!air&&st.s>SIM.S.vr-60&&st.s<SIM.S.lo+5)pT=clamp((st.s-(SIM.S.vr-60))/70,0,1)*8;if(st.s>SIM.S.td-200&&st.s<SIM.S.td+50)pT=Math.max(pT,4);
+  SIM.pitch+=(pT-SIM.pitch)*Math.min(1,dt*2);
+  // engine & flaps (targets set by line actions; generic defaults per phase)
+  const S=SIM.S;if(st.s>=S.td-250&&st.s<S.end)SIM.rpmT=Math.min(SIM.rpmT,750);if(st.s>S.td+300)SIM.flapT=0;
+  const rT=SIM.rpmT>=2300?(air?2380:2280):SIM.rpmT;SIM.rpm+=clamp(rT-SIM.rpm,-600*dt,600*dt);SIM.flap+=clamp(SIM.flapT-SIM.flap,-4*dt,4*dt);}
+function simAct(ln){const k=String(ln[1]||'').toUpperCase();let m;
+  if((m=k.match(/POWER\s+(\d{3,4})/)))SIM.rpmT=+m[1];if((m=k.match(/FLAPS\s+(\d{1,2})/)))SIM.flapT=+m[1];
+  if(/LANDING LIGHT OFF/.test(k))SIM.light=false;if(/LANDING LIGHT ON/.test(k))SIM.light=true;}
+function simHud(){const st=SIM.st;if(!st)return;const alt=Math.round(SIM.altAt(st.s));const g=FG[Math.max(0,F.g)];
+  $('hPh').textContent=g?fSub(g.ph):'—';$('hAlt').textContent=alt;$('hMsl').textContent=alt+SIMK.ELEV;$('hIas').textContent=Math.round(SIM.ias||0);$('hPw').textContent=Math.round(SIM.rpm/10)*10;$('hFl').textContent=Math.round(SIM.flap)+'°';}
+function simResize(){const cv=SIM.cvs;if(!cv)return;const r=cv.getBoundingClientRect();SIM.dpr=Math.min(2,devicePixelRatio||1);SIM.W=r.width;SIM.H=r.height;cv.width=Math.round(r.width*SIM.dpr);cv.height=Math.round(r.height*SIM.dpr);simDraw();}
+function fDraw(){SIM.cvs=$('fcv');SIM.ctx=SIM.cvs.getContext('2d');simBuild();simResize();simHud();}
+function fPlace(){simDraw();simHud();}
+function fProf(){}
+const roPr=new ResizeObserver(()=>{if(location.hash==='#fly')simResize();});roPr.observe($('fcv'));
+window.__c152sim={get F(){return F;},SIM};
 function fShow(){const g=FG[F.g];if(!g){return;}const ln=g.L[F.l];if(HF)voRefresh();
   if(!ln){$('fWhat').textContent=fSub(g.ph);$('fLine').textContent='';return;}
   $('fWhat').innerHTML=`<b>${esc(fSub(g.ph))}</b> · 지금 할 말 (${F.l+1}/${g.L.length}) · ${esc(ln[2])}`;
   const AL=alts(fSub(ln[0])),full=AL[0];$('fLine').textContent=$('fHint').checked?AL.map(a=>a.replace(/[A-Za-z]+/g,w=>w[0]+'·'.repeat(Math.min(w.length-1,5)))).join('  /  '):(AL.length>1?'? (여러 표현 인정)':'?');
   $('fMsg').textContent='';}
 function fStat(){const t=F.t0?((performance.now()-F.t0)/1000|0):0;$('fStat').innerHTML=`<div>스스로 말함<b>${F.ok}</b></div><div>건너뜀<b>${F.skip}</b></div><div>경과<b>${t}s</b></div>`;}
-function fFly(){const target=F.gd[F.g+1];if(target==null){fEnd();return;}F.run=true;let last=performance.now();
-  const step=now=>{const dt=Math.min(.05,(now-last)/1000);last=now;const sp=F.dist<F.gd[3]?45:F.dist>F.gd[13]?40:85;
-    const red=matchMedia('(prefers-reduced-motion: reduce)').matches;F.dist=red?target:Math.min(target,F.dist+sp*dt);fPlace();
-    if(F.dist>=target){F.run=false;F.g++;F.l=0;fPlace();if(FG[F.g].L.length){fShow();}else fFly();return;}
+function fFly(){const target=SIM.SG[F.g+1];if(target==null){fEnd();return;}{const ng=FG[F.g+1];if(ng&&/FULL/i.test(ng.pw||''))SIM.rpmT=2300;}F.run=true;let last=performance.now();
+  const step=now=>{let dt=Math.min(.1,(now-last)/1000)*F.x;last=now;
+    while(dt>0){const h=Math.min(dt,.05);simStep(h);dt-=h;if(SIM.st.s>=target)break;}
+    simDraw();simHud();
+    if(SIM.st.s>=target){F.run=false;F.g++;F.l=0;simDraw();simHud();if(FG[F.g].L.length){fShow();}else fFly();return;}
     F.raf=requestAnimationFrame(step);};F.raf=requestAnimationFrame(step);}
 function fEnd(){F.run=false;$('fWhat').innerHTML='<b>패턴 한 바퀴 완료</b>';$('fLine').textContent=`${F.ok}개 말함 · ${F.skip}개 건너뜀`;$('fMsg').textContent='처음부터 다시 하려면 ▶ 이륙 시작을 누르세요.';HF&&DICT&&(HF=false,DICT.stop().catch(()=>{}));fStat();}
-function fAdvance(ok){const g=FG[F.g],ln=g.L[F.l];if(!ln)return;ok?F.ok++:F.skip++;
+function fAdvance(ok){const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||F.busy||F.run)return;F.busy=true;ok?F.ok++:F.skip++;simAct(ln);
   $('fMsg').innerHTML=`${ok?'<span style="color:var(--ok)">✓</span>':'<span style="color:var(--bad)">정답</span>'} <b class="cl">${esc(alts(fSub(ln[0])).join('  /  '))}</b>`;
   $('fLine').textContent=alts(fSub(ln[0])).join('  /  ');F.l++;fStat();$('fAns').value='';fKb=0;
-  setTimeout(()=>{if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
+  setTimeout(()=>{F.busy=false;if(F.l<g.L.length)fShow();else fFly();},ok?700:1400);}
 let fKb=0;
 const alts=t=>String(t).split('||').map(s=>s.trim()).filter(Boolean);
 function seqOk(E,G){const n=E.length;if(!n)return true;const allow=n>=6?1:0;
   const dp=Array.from({length:n},()=>new Array(G.length+1).fill(0));
   for(let i=1;i<n;i++)for(let j=1;j<=G.length;j++)dp[i][j]=tokEq(E[i-1],G[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
   let best=0;for(let j=0;j<G.length;j++)if(tokEq(E[n-1],G[j]))best=Math.max(best,dp[n-1][j]+1);return best>=n-allow;}
-function flyTry(text){if(F.run||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
+function flyTry(text){if(F.run||F.busy||F.g<0)return 'none';const g=FG[F.g],ln=g&&g.L[F.l];if(!ln||!text.trim())return 'none';
   if(SKIP.test(text)){fAdvance(false);return 'skip';}
   const G=toks(text);if(alts(fSub(ln[0])).some(a=>seqOk(toks(strip(a)),G))){fAdvance(true);return 'ok';}
   $('fMsg').innerHTML=`듣는 중: <span class="cl">${esc(text.trim().slice(-60))}</span>`;return 'no';}
@@ -842,8 +995,9 @@ $('fAns').addEventListener('input',()=>{const v=$('fAns').value;if(v.length<fKb)
 $('fSaid').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(true);};
 $('fSkip').onclick=()=>{if(!F.run&&F.g>=0)fAdvance(false);};
 $('fHint').onchange=fShow;
-$('fGo').onclick=()=>{cancelAnimationFrame(F.raf);F={...F,g:0,l:0,dist:0,run:false,ok:0,skip:0,t0:performance.now()};fDraw();fShow();fStat();$('fGo').textContent='↺ 처음부터';};
+$('fGo').onclick=()=>{cancelAnimationFrame(F.raf);F={...F,g:0,l:0,dist:0,run:false,busy:false,ok:0,skip:0,t0:performance.now()};fDraw();fShow();fStat();$('fGo').textContent='↺ 처음부터';};
 const fRw=r=>{cancelAnimationFrame(F.raf);F={...F,rw:r,g:-1,l:0,dist:0,run:false};$('f25').setAttribute('aria-pressed',r==='25');$('f07').setAttribute('aria-pressed',r==='07');$('fGo').textContent='▶ 이륙 시작';$('fWhat').textContent='▶ 이륙 시작을 누르면 활주로 정렬부터 시작합니다.';$('fLine').textContent='';fDraw();};
+const fSp=x=>{F.x=x;['fx1','fx2','fx4'].forEach(id=>$(id).setAttribute('aria-pressed',id==='fx'+x));};$('fx1').onclick=()=>fSp(1);$('fx2').onclick=()=>fSp(2);$('fx4').onclick=()=>fSp(4);
 $('f25').onclick=()=>fRw('25');$('f07').onclick=()=>fRw('07');
 $('fMic').onclick=()=>{if(HF)voStop();else voStart();};
 
