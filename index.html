@@ -437,7 +437,7 @@ function picker(el,cur,onPick,filter){
 
 /* ---------- LEARN ---------- */
 const STAGES=['① 읽기','② 동작 가리기','③ 첫 글자만','④ 전부 가리기'];
-let L={id:'start',stage:0,shown:new Set()};
+let L={id:SECS[0].id,stage:0,shown:new Set()};
 function renderLearn(){
   const s=byId[L.id];picker($('learnPick'),L.id,id=>{L.id=id;L.stage=0;L.shown.clear();renderLearn();});
   $('stageBtns').innerHTML=STAGES.map((t,i)=>`<button data-i="${i}" aria-pressed="${i===L.stage}">${t}</button>`).join('');
@@ -460,7 +460,7 @@ $('learnUndo').onclick=()=>{delete DB.learn[L.id];save();L.stage=0;L.shown.clear
 $('learnPrev').onclick=()=>{if(L.stage>0){L.stage--;L.shown.clear();renderLearn();}};
 
 /* ---------- RECALL ---------- */
-let R={id:'start',i:0,open:false,ok:0,bad:0};
+let R={id:SECS[0].id,i:0,open:false,ok:0,bad:0};
 function renderRecall(){
   const s=byId[R.id];picker($('recallPick'),R.id,id=>{paceStop();R={id,i:0,open:false,ok:0,bad:0};hfBuf='';$('ans').value='';renderRecall();});
   $('recallCard').innerHTML=head(s)+s.lines.map(l=>{
@@ -518,8 +518,8 @@ const LIGHTS=['beacon','land','taxi','nav','strobe','pitot','avm'];
 const ctlOf=i=>{for(const [re,c] of MAP)if(re.test(i.replace(/^- /,'')))return c;return 'say';};
 const CK=SECS.filter(s=>s.kind!=='p'&&!['pre','aft','rwing','fwd','lwing','spd'].includes(s.id));
 $('ckSec').innerHTML=CK.map(s=>`<option value="${s.id}">${s.kind==='e'?'[비상] ':''}${esc(s.name)}</option>`).join('');
-$('ckSec').value='start';
-let C={id:'start',i:0,err:0,st:{}};
+$('ckSec').value=CK[0].id;
+let C={id:CK[0].id,i:0,err:0,st:{}};
 const SW=(id,x,y,l)=>`<g class="ctl" data-c="${id}"><rect x="${x}" y="${y}" width="34" height="50" rx="5" fill="#111" stroke="#555"/><rect id="k-${id}" x="${x+6}" y="${y+6}" width="22" height="20" rx="3" fill="#6b737a"/><text class="lab" x="${x+17}" y="${y+66}" text-anchor="middle" style="font-size:11px">${l}</text></g>`;
 const GA=(id,x,y,r,l,sub)=>`<g class="ctl" data-c="${id}"><circle cx="${x}" cy="${y}" r="${r}" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r-8}" fill="none" stroke="#2c3238"/><text x="${x}" y="${y-4}" text-anchor="middle" font-size="16">${l}</text><text id="v-${id}" x="${x}" y="${y+16}" text-anchor="middle" font-size="13" fill="#9fd3ff">${sub||''}</text></g>`;
 const KN=(id,x,y,col,l)=>`<g class="ctl" data-c="${id}"><rect x="${x-18}" y="${y-16}" width="36" height="34" fill="transparent" stroke="transparent"/><rect id="sh-${id}" x="${x-4}" y="${y}" width="8" height="10" fill="#9aa2a9"/><circle id="kn-${id}" cx="${x}" cy="${y}" r="14" fill="${col}" stroke="#000"/><text class="lab" x="${x}" y="${y+44}" text-anchor="middle">${l}</text></g>`;
