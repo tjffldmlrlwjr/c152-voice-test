@@ -218,6 +218,11 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
 #panel .ctl:hover>*:first-child{stroke:#ffd34d;stroke-width:3}
 #panel text{font-family:"Barlow Condensed",sans-serif;fill:#e6e9ec;pointer-events:none}
 #panel .lab{font-size:13px;fill:#aeb7bf}
+#panel .pl{font-size:10px;fill:#c9d0d6;letter-spacing:.3px}
+#panel .gl{fill:#bfc6cc}
+#panel .gn{fill:#f2f2f2;font-weight:600}
+#panel .ctl:hover>*:first-child{stroke:#ffd34d;stroke-width:3}
+
 #panel .hit>*:first-child{stroke:#3ddc6b!important;stroke-width:4!important}
 #panel .miss>*:first-child{stroke:#ff4b4b!important;stroke-width:4!important}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
@@ -227,17 +232,40 @@ table.ladder{border-collapse:collapse;width:100%;min-width:640px;font-size:15px}
 .panelbox{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .swipe{display:none}
 @media(max-width:860px){.ckside{display:contents}.ckstat{order:-1;position:sticky;top:env(safe-area-inset-top,0px);z-index:3;box-shadow:0 4px 12px rgba(0,0,0,.18)}.ckstat .big{font-size:22px}}
-@media(max-width:700px){#panel{width:720px;max-width:none}.swipe{display:block}}
+@media(max-width:700px){#panel{width:900px;max-width:none}.swipe{display:block}}
+#phStage{position:relative;width:100%;cursor:crosshair;margin:0 auto}
+#phImg{width:100%;display:block;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+#phLayer{position:absolute;inset:0;pointer-events:none}
+#phBox{overflow:auto;border-radius:10px;background:#111;max-height:78vh}
+.phdot{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:2px solid #fff;background:rgba(240,160,32,.55);box-shadow:0 0 0 2px rgba(0,0,0,.5)}
+.phdot span{position:absolute;left:14px;top:-4px;font:10px system-ui;white-space:nowrap;background:rgba(0,0,0,.7);color:#fff;padding:1px 4px;border-radius:3px}
+.phdot.on{background:#ffe680}.phdot.hid{opacity:0}.phdot.hit{background:#3ddc6b;opacity:1}.phdot.miss{background:#ff4b4b;opacity:1}
+
 </style>
 <section class="sec" id="s-cockpit">
   <div class="row" style="margin-bottom:10px">
     <select id="ckSec" style="min-height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);padding:6px 10px"></select>
     <label class="small row"><input type="checkbox" id="ckShow"> 다음 항목 미리 보기</label>
     <button id="ckReset">처음부터</button>
+    <label class="small row"><input type="checkbox" id="ckPhotoMode"> 📷 내 사진으로</label>
   </div>
   <div class="cockpit">
     <div>
-      <p class="small muted swipe" style="margin:0 0 6px">계기판을 좌우로 밀어서 보세요 ↔</p><div class="panelbox"><svg id="panel" viewBox="0 0 1000 600" role="img" aria-label="Cessna 152 계기판 단순화 그림"></svg></div>
+      <div id="ckDrawn"><p class="small muted swipe" style="margin:0 0 6px">계기판을 좌우로 밀어서 보세요 ↔</p><div class="panelbox"><svg id="panel" viewBox="0 0 1000 600" role="img" aria-label="Cessna 152 계기판 단순화 그림"></svg></div></div>
+      <div id="phWrap" hidden>
+        <div class="row small" style="margin-bottom:6px;gap:6px;flex-wrap:wrap">
+          <button id="phFileBtn">📷 사진 불러오기</button><input type="file" id="phFile" accept="image/*" hidden>
+          <button id="phCal">📍 위치 지정</button>
+          <label class="small row"><input type="checkbox" id="phDots" checked> 위치 점 보기</label>
+          <select id="phZoom" aria-label="사진 크기" style="min-height:40px;border-radius:8px;border:1px solid var(--rule);background:var(--card)"><option value="100%">크기 100%</option><option value="150%">150%</option><option value="200%">200%</option><option value="300%">300%</option></select>
+          <button class="red" id="phDel">사진 지우기</button>
+        </div>
+        <div class="card small" id="phCalBar" hidden style="padding:8px 12px;margin-bottom:6px">📍 <span id="phCalStep"></span> · 사진에서 <b id="phCalName"></b> 위치를 누르세요
+          <div class="row" style="margin-top:6px;gap:6px"><button id="phBack">이전</button><button id="phSkip">이 기체에 없음</button><button id="phDone">끝내기</button></div></div>
+        <p class="small muted" id="phEmpty">실제 조종석 사진을 불러오세요. 사진과 위치 정보는 <b>이 기기 안에만</b> 저장되고 어디에도 올라가지 않아요. 그다음 "위치 지정"으로 스위치·레버 위치를 한 번 찍어 두면, 사진 위에서 플로우를 연습할 수 있어요.</p>
+        <div id="phBox"><div id="phStage" hidden><img id="phImg" alt="내 조종석 사진"><div id="phLayer"></div></div></div>
+        <p class="small muted" id="phInfo" style="margin:6px 0 0"></p>
+      </div>
       <div class="chips" id="cabinChips"></div>
       <p class="small muted">단순화한 연습용 배치입니다. 실제 기체(기번)마다 스위치 위치와 계기 구성이 다르니 첫 비행 전 해당 기체 사진으로 맞춰 보세요.</p>
     </div>
@@ -508,74 +536,171 @@ function renderQuizStat(){const t=Q.ok+Q.bad;$('quizStat').innerHTML=`<div>맞�
 $('quizNext').onclick=newQuiz;$('quizScope').onchange=newQuiz;$('quizWeak').onchange=newQuiz;
 
 /* ---------- COCKPIT ---------- */
+/* ---------- cockpit: which control each checklist line uses ----------
+   Rule: something you touch or look at inside the cockpit -> click that thing.
+         Outside the airplane, radio, briefings, decisions, "checklist completed" -> 🗣 say button. */
 const MAP=[
 [/BRAKE CHECKED|^BRAKES?$/,'pedals'],[/DIRECTIONAL CONTROL|RUDDER/,'pedals'],
-[/FUEL SHUT ?OFF VALVE/,'fuel'],[/CIRCUIT BREAKERS/,'cb'],[/MIXTURE/,'mix'],[/THROTTLE FRICTION/,'fric'],
+[/FUEL QUANTITY/,'fuelq'],[/FUEL SHUT ?OFF VALVE/,'fuel'],[/CIRCUIT BREAKERS/,'cb'],[/MIXTURE/,'mix'],[/THROTTLE FRICTION/,'fric'],
 [/THROTTLE|^POWER$|CRUISE POWER/,'thr'],[/CARB|CABURETOR/,'carb'],[/FLASHING BEACON/,'beacon'],[/^PRIME/,'primer'],
-[/ALTERNATOR/,'master'],[/MASTER SWITCH/,'master'],[/AVIONICS (MASTER|POWER SWITCH|SWITCH)/,'avm'],[/IGNITION|MAGNETOS|STARTER|CRANKING/,'key'],
-[/OIL PRESSURE|ENGINE INSTRUMENT/,'eng'],[/LOW VOLTS/,'lowv'],[/SUCTION/,'suction'],[/^FLAPS/,'flaps'],
-[/INSTRUMENTS \+ RADIO|AVIONICS\/FLIGHT INSTRUMENTS|RADIO SWITCHES|INSTRUMENTS \/ RADIOS/,'radio'],[/ALTIMETER/,'alt'],
+[/ALTERNATOR/,'ammeter'],[/MASTER SWITCH/,'master'],[/AVIONICS (MASTER|POWER SWITCH|SWITCH)/,'avm'],[/IGNITION|MAGNETOS|STARTER|CRANKING/,'key'],
+[/OIL PRESSURE/,'oil'],[/ENGINE INSTRUMENT/,'eng'],[/LOW VOLTS/,'lowv'],[/SUCTION/,'suction'],[/^FLAPS/,'flaps'],
+[/INSTRUMENTS \+ RADIO|AVIONICS\/FLIGHT INSTRUMENTS|RADIO SWITCHES|INSTRUMENTS \/ RADIOS/,'radio'],[/ALTIMETER|SAFE ALTITUDE/,'alt'],
 [/TAXI \/ NAV LIGHTS|^TAXI LIGHTS/,'taxi'],[/LANDING\/TAXI LIGHTS|LANDING LIGHT/,'land'],[/NAVIGATION LIGHTS/,'nav'],[/STROBE/,'strobe'],[/PITOT HEAT/,'pitot'],
 [/^LIGHTS$|ALL OTHER SWITCHES/,'anylight'],[/ELEVATOR TRIM|^TRIM$/,'trim'],[/FLIGHT CONTROLS|CONTROL WHEEL$|AILERONS|^ROTATE/,'yoke'],
-[/^TOUCHDOWN$/,'yoke'],[/BREAK THE GLASS/,'vsi'],[/AIRSPEED|CLIMB SPEED|CLIMB OUT|APPROACH SPEED|TOUCH ?DOWN/,'asi'],[/TRANSPONDER/,'xpdr'],[/DOORS|WINDOWS/,'doors'],[/SEAT|BELTS|HARNESS/,'belts'],
+[/^TOUCHDOWN$/,'yoke'],[/BREAK THE GLASS/,'vsi'],[/AIRSPEED|CLIMB SPEED|CLIMB OUT|APPROACH SPEED|TOUCH ?DOWN/,'asi'],[/TRANSPONDER/,'xpdr'],
+[/CONTROL WHEEL LOCK/,'lock'],[/PITOT COVER/,'pcover'],[/AIRCRAFT DOCUMENTS/,'docs'],[/POH/,'poh'],[/AIRPORT DIAGRAM/,'map'],[/FIRST AID/,'fak'],
+[/DOORS|WINDOWS|^AIRPLANE$/,'doors'],[/SEAT|BELTS|HARNESS/,'belts'],
 [/FIRE EXTINGUISHER/,'ext'],[/CABIN AIR|CABIN VENTS/,'cabair'],[/ALTERNATE STATIC/,'altst']];
 const LIGHTS=['beacon','land','taxi','nav','strobe','pitot','avm'];
-const ctlOf=i=>{for(const [re,c] of MAP)if(re.test(i.replace(/^- /,'')))return c;return 'say';};
+const ENG_GROUP=['eng','oil','fuelq','oilt','ammeter','lowv'];
+const ctlOf=i=>{i=i.replace(/^- /,'');if(/CONTROL WHEEL LOCK/.test(i))return 'lock';for(const [re,c] of MAP)if(re.test(i))return c;return 'say';};
 const CK=SECS.filter(s=>s.kind!=='p'&&!['pre','aft','rwing','fwd','lwing','spd'].includes(s.id));
 $('ckSec').innerHTML=CK.map(s=>`<option value="${s.id}">${s.kind==='e'?'[비상] ':''}${esc(s.name)}</option>`).join('');
 $('ckSec').value=CK[0].id;
 let C={id:CK[0].id,i:0,err:0,st:{}};
-const SW=(id,x,y,l)=>`<g class="ctl" data-c="${id}"><rect x="${x}" y="${y}" width="34" height="50" rx="5" fill="#111" stroke="#555"/><rect id="k-${id}" x="${x+6}" y="${y+6}" width="22" height="20" rx="3" fill="#6b737a"/><text class="lab" x="${x+17}" y="${y+66}" text-anchor="middle" style="font-size:11px">${l}</text></g>`;
-const GA=(id,x,y,r,l,sub)=>`<g class="ctl" data-c="${id}"><circle cx="${x}" cy="${y}" r="${r}" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r-8}" fill="none" stroke="#2c3238"/><text x="${x}" y="${y-4}" text-anchor="middle" font-size="16">${l}</text><text id="v-${id}" x="${x}" y="${y+16}" text-anchor="middle" font-size="13" fill="#9fd3ff">${sub||''}</text></g>`;
-const KN=(id,x,y,col,l)=>`<g class="ctl" data-c="${id}"><rect x="${x-18}" y="${y-16}" width="36" height="34" fill="transparent" stroke="transparent"/><rect id="sh-${id}" x="${x-4}" y="${y}" width="8" height="10" fill="#9aa2a9"/><circle id="kn-${id}" cx="${x}" cy="${y}" r="14" fill="${col}" stroke="#000"/><text class="lab" x="${x}" y="${y+44}" text-anchor="middle">${l}</text></g>`;
+const RUN_ST={master:1,fuel:1,key:'BOTH',keyIn:1,rpm:'1000',radio:1,avm:1,beacon:1,nav:1,xpdr:'STBY',mix:0,thr:.8,lock:0};
+function initState(s){const ids=CK.filter(x=>x.kind!=='e').map(x=>x.id),k=ids.indexOf(s.id),iStart=ids.indexOf('start'),iShut=ids.indexOf('shut');
+  if(s.kind==='e')return {...RUN_ST,thr:.4,rpm:'2250',xpdr:'ALT',land:1,taxi:1,strobe:1,radio:1};
+  if(s.id==='cabin')return {lock:1,keyIn:0,thr:1};
+  if(k>=0&&k<iStart)return {lock:0,keyIn:1,thr:1};
+  if(s.id==='start')return {lock:0,keyIn:1,thr:1,mix:1};
+  if(k>iStart&&(iShut<0||k<=iShut))return s.id==='btaxi'?{...RUN_ST,nav:0}:{...RUN_ST,taxi:k>ids.indexOf('btaxi')?1:0};
+  return {lock:0,keyIn:1};}
+
+/* ---------- realistic-ish C152 panel drawing (original artwork, generic layout) ---------- */
+const NS='http://www.w3.org/2000/svg';
+const gauge=(id,x,y,r,label)=>`<g class="ctl" data-c="${id}" transform="translate(${x} ${y})">
+  <circle r="${r+7}" fill="#1b1e21" stroke="#555b61" stroke-width="2"/><circle r="${r}" fill="#0b0c0d"/>
+  <g id="gt-${id}"></g><text class="gl" y="${r*0.62}" text-anchor="middle" style="font-size:${Math.max(7,r*.12)}px">${label}</text>
+  <g id="gn-${id}"><path d="M-3 ${r*0.12} L0 ${-r*0.82} L3 ${r*0.12}Z" fill="#f2f2f2"/></g><circle r="${r*.08}" fill="#444"/>
+  ${[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>`<circle cx="${a*(r+3)}" cy="${b*(r+3)}" r="3" fill="#3a3f44"/>`).join('')}</g>`;
+const ticks=(r,a0,a1,n,major,labels)=>{let o='';for(let i=0;i<=n;i++){const a=(a0+(a1-a0)*i/n-90)*Math.PI/180,mj=i%major===0;
+  o+=`<line x1="${Math.cos(a)*r*.92}" y1="${Math.sin(a)*r*.92}" x2="${Math.cos(a)*r*(mj?.74:.83)}" y2="${Math.sin(a)*r*(mj?.74:.83)}" stroke="#ddd" stroke-width="${mj?2:1}"/>`;
+  if(mj&&labels){const t=labels(i/major);if(t!=='')o+=`<text class="gn" x="${Math.cos(a)*r*.58}" y="${Math.sin(a)*r*.58+4}" text-anchor="middle" style="font-size:${r*.2}px">${t}</text>`;}}return o;};
+const arcP=(r,a0,a1)=>{const p=a=>{a=(a-90)*Math.PI/180;return [Math.cos(a)*r,Math.sin(a)*r];};const [x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0} ${y0} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1} ${y1}`;};
+const rocker=(id,x,y,l,red)=>`<g class="ctl" data-c="${id}" transform="translate(${x} ${y})"><rect x="-17" y="-26" width="34" height="52" rx="4" fill="#0f1112" stroke="#4d5359"/>
+  <rect id="rk-${id}" x="-12" y="-21" width="24" height="42" rx="3" fill="${red?'#8e1b1b':'#2a2d30'}"/><rect id="rh-${id}" x="-12" y="-21" width="24" height="18" rx="3" fill="${red?'#c23030':'#5a6066'}"/>
+  <text class="pl" y="44" text-anchor="middle">${l}</text></g>`;
+const knob=(id,x,y,r,col,l,shape)=>`<g class="ctl" data-c="${id}" transform="translate(${x} ${y})"><rect x="-${r+10}" y="-${r+10}" width="${2*r+20}" height="${2*r+44}" fill="transparent"/>
+  <circle r="${r*.55}" fill="#111" stroke="#444"/><g id="kb-${id}">${shape||`<circle r="${r}" fill="${col}" stroke="#000" stroke-width="1.5"/><ellipse cx="${-r*.3}" cy="${-r*.35}" rx="${r*.35}" ry="${r*.22}" fill="rgba(255,255,255,.25)"/>`}</g>
+  <text class="pl" y="${r+26}" text-anchor="middle">${l}</text></g>`;
 function drawPanel(){
-  $('panel').innerHTML=`
-  <rect x="0" y="0" width="1000" height="430" rx="18" fill="#2b3035"/><rect x="0" y="430" width="1000" height="170" fill="#16191b"/>
-  ${GA('asi',95,95,62,'AIRSPEED','KIAS')}${GA('att',235,95,62,'ATTITUDE','')}${GA('alt',375,95,62,'ALTIMETER','')}
-  ${GA('tc',95,235,62,'TURN COORD','')}${GA('hi',235,235,62,'HEADING','')}${GA('vsi',375,235,62,'VSI','')}
-  <g class="ctl" data-c="radio"><rect x="470" y="35" width="200" height="190" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="570" y="70" text-anchor="middle" font-size="17">COM / NAV / GPS</text><text id="v-radio" x="570" y="100" text-anchor="middle" font-size="22" fill="#52e07b">OFF</text><text class="lab" x="570" y="200" text-anchor="middle">INSTRUMENTS + RADIO</text></g>
-  <g class="ctl" data-c="xpdr"><rect x="470" y="235" width="200" height="50" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="520" y="266" text-anchor="middle" font-size="16">XPDR</text><text id="v-xpdr" x="610" y="267" text-anchor="middle" font-size="20" fill="#ffb347">STBY</text></g>
-  ${GA('tach',760,95,62,'RPM','0')}${GA('suction',905,95,44,'SUCTION','')}
-  <g class="ctl" data-c="eng"><rect x="700" y="170" width="250" height="86" rx="6" fill="#0d0f11" stroke="#4a5158" stroke-width="2"/><text x="760" y="198" text-anchor="middle" font-size="15">FUEL L · R</text><text x="890" y="198" text-anchor="middle" font-size="15">OIL T · P</text><text class="lab" x="825" y="242" text-anchor="middle">ENGINE INSTRUMENTS</text><rect x="725" y="208" width="70" height="8" fill="#2d6b3c"/><rect x="855" y="208" width="70" height="8" fill="#2d6b3c"/></g>
-  <g class="ctl" data-c="lowv"><rect x="700" y="268" width="110" height="36" rx="5" fill="#0d0f11" stroke="#4a5158"/><text id="v-lowv" x="755" y="292" text-anchor="middle" font-size="15" fill="#6b4a12">LOW VOLTS</text></g>
-  <g class="ctl" data-c="cb"><rect x="830" y="268" width="120" height="36" rx="5" fill="#0d0f11" stroke="#4a5158"/>${[0,1,2,3,4,5].map(i=>`<circle cx="${848+i*17}" cy="286" r="6" fill="#bbb"/>`).join('')}<text class="lab" x="890" y="324" text-anchor="middle">CIRCUIT BREAKERS</text></g>
-  <g class="ctl" data-c="master"><rect x="30" y="330" width="70" height="56" rx="5" fill="#111" stroke="#555"/><rect id="k-master" x="38" y="338" width="54" height="22" rx="3" fill="#8f1d1d"/><text x="44" y="379" font-size="11" fill="#ddd">ALT</text><text x="70" y="379" font-size="11" fill="#ddd">BAT</text><text class="lab" x="65" y="404" text-anchor="middle">MASTER</text></g>
-  ${SW('beacon',115,330,'BCN')}${SW('land',157,330,'LAND')}${SW('taxi',199,330,'TAXI')}${SW('nav',241,330,'NAV')}${SW('strobe',283,330,'STROBE')}${SW('pitot',325,330,'P.HEAT')}${SW('avm',380,330,'AV MSTR')}
-  <g class="ctl" data-c="key"><circle cx="110" cy="480" r="34" fill="#111" stroke="#555" stroke-width="2"/><text x="82" y="458" font-size="11">OFF</text><text x="98" y="452" font-size="11">R</text><text x="116" y="452" font-size="11">L</text><text x="128" y="462" font-size="11">BOTH</text><text x="134" y="482" font-size="11">START</text><rect id="kn-key" x="106" y="456" width="8" height="34" rx="3" fill="#c9cfd4" transform="rotate(-60 110 480)"/><text class="lab" x="110" y="532" text-anchor="middle">IGNITION</text></g>
-  ${KN('primer',220,470,'#ddd','PRIMER')}${KN('carb',470,470,'#222','CARB HEAT')}${KN('thr',560,470,'#111','THROTTLE')}${KN('mix',650,470,'#b3191f','MIXTURE')}
-  <g class="ctl" data-c="fric"><circle cx="605" cy="530" r="9" fill="#3a3f44" stroke="#777"/><text class="lab" x="605" y="556" text-anchor="middle" style="font-size:11px">FRICTION</text></g>
-  <g class="ctl" data-c="flaps"><rect x="760" y="330" width="40" height="90" rx="5" fill="#111" stroke="#555"/><rect id="kn-flaps" x="765" y="334" width="30" height="16" rx="3" fill="#ddd"/><text x="808" y="342" font-size="11">0°</text><text x="808" y="366" font-size="11">10°</text><text x="808" y="390" font-size="11">20°</text><text x="808" y="414" font-size="11">30°</text><text class="lab" x="780" y="448" text-anchor="middle">FLAPS</text></g>
-  <g class="ctl" data-c="trim"><rect x="520" y="540" width="40" height="56" rx="8" fill="#2a2a2a" stroke="#555"/>${[0,1,2,3,4].map(i=>`<line x1="524" x2="556" y1="${548+i*10}" y2="${548+i*10}" stroke="#666"/>`).join('')}<text class="lab" x="600" y="572">TRIM</text></g>
-  <g class="ctl" data-c="fuel"><rect x="380" y="545" width="90" height="38" rx="6" fill="#7a1414" stroke="#555"/><text id="v-fuel" x="425" y="570" text-anchor="middle" font-size="15">FUEL ON</text></g>
-  <g class="ctl" data-c="pedals"><rect x="60" y="550" width="60" height="36" rx="6" fill="#333" stroke="#555"/><rect x="200" y="550" width="60" height="36" rx="6" fill="#333" stroke="#555"/><text class="lab" x="160" y="574" text-anchor="middle">RUDDER / BRAKES</text></g>
-  <text class="lab" x="980" y="590" text-anchor="end">단순화 배치 · 실제 기체와 다름</text>`;
-  syncPanel();
-}
-const CABIN=[['yoke','YOKE (CONTROLS)'],['doors','DOORS / WINDOWS'],['belts','SEAT BELTS'],['ext','FIRE EXT.'],['cabair','CABIN AIR / HEAT'],['altst','ALT STATIC']];
-$('cabinChips').innerHTML=CABIN.map(([c,l])=>`<button data-c="${c}">${l}</button>`).join('')+`<button class="say" data-c="say">🗣 말로 확인·콜아웃<span class="kbd"> (Space)</span></button>`;
-function applyState(c,a){const st=C.st;
-  if(LIGHTS.includes(c)||c==='master')st[c]=/OFF/.test(a)?0:/\bON\b/.test(a)?1:st[c];
+  const P=$('panel');P.setAttribute('viewBox','0 0 1200 780');
+  P.innerHTML=`<defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f44"/><stop offset="1" stop-color="#2a2e32"/></linearGradient>
+  <linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#121416"/><stop offset="1" stop-color="#22262a"/></linearGradient>
+  <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a27"/><stop offset="1" stop-color="#1a1917"/></linearGradient>
+  <radialGradient id="sky"><stop offset="0" stop-color="#4a8fd3"/><stop offset="1" stop-color="#2f6aa8"/></radialGradient></defs>
+  <rect x="0" y="0" width="1200" height="780" fill="#141618"/>
+  <path d="M0 52 Q600 0 1200 52 L1200 470 L0 470Z" fill="url(#pf)"/><path d="M0 0 H1200 V40 Q600 -6 0 40Z" fill="url(#gs)"/>
+  <rect x="0" y="470" width="1200" height="310" fill="url(#fl)"/>
+  <path d="M360 470 L440 470 L470 640 L730 640 L760 470 L840 470 L800 780 L400 780Z" fill="#232528" stroke="#2f3236"/>
+  ${gauge('suction',70,105,34,'SUCTION')}
+  <g transform="translate(70 225)"><circle r="41" fill="#1b1e21" stroke="#555b61" stroke-width="2"/><circle r="34" fill="#0b0c0d"/>${ticks(34,0,360,12,1,i=>i%3===0?(i?i:12):'')}<text class="gl" y="16" text-anchor="middle" style="font-size:7px">CLOCK</text><line x1="0" y1="0" x2="0" y2="-20" stroke="#eee" stroke-width="2"/><line x1="0" y1="0" x2="14" y2="6" stroke="#eee" stroke-width="2"/></g>
+  ${gauge('asi',195,115,62,'AIRSPEED · KNOTS')}${gauge('att',340,115,62,'')}${gauge('alt',485,115,62,'ALT · FEET')}
+  ${gauge('tc',195,265,62,'TURN COORD.')}${gauge('hi',340,265,62,'')}${gauge('vsi',485,265,62,'VERTICAL SPEED')}
+  ${gauge('tach',505,392,44,'RPM ×100')}
+  <g class="ctl" data-c="radio"><rect x="590" y="58" width="230" height="250" rx="6" fill="#101214" stroke="#555b61" stroke-width="2"/>
+    <rect x="602" y="70" width="206" height="30" rx="3" fill="#1d2024"/><text class="pl" x="705" y="90" text-anchor="middle">AUDIO PANEL</text>
+    <rect x="602" y="108" width="206" height="70" rx="3" fill="#1d2024"/><text class="pl" x="612" y="124">NAV / COM</text>
+    <rect x="612" y="130" width="186" height="38" rx="2" fill="#050606"/><text id="v-radio" x="705" y="156" text-anchor="middle" font-size="20" fill="#52e07b"></text>
+    <rect x="602" y="186" width="206" height="46" rx="3" fill="#1d2024"/><text class="pl" x="612" y="202">GPS</text><rect x="612" y="206" width="186" height="20" fill="#050606"/><text id="v-gps" x="705" y="222" text-anchor="middle" font-size="13" fill="#7cc6ff"></text>
+    <text class="pl" x="705" y="300" text-anchor="middle">RADIOS</text></g>
+  <g class="ctl" data-c="xpdr"><rect x="602" y="240" width="206" height="44" rx="3" fill="#1d2024" stroke="#555b61"/><text class="pl" x="612" y="256">XPDR</text><rect x="650" y="250" width="148" height="26" fill="#050606"/><text id="v-xpdr" x="724" y="270" text-anchor="middle" font-size="16" fill="#ffb347">OFF</text></g>
+  ${rocker('avm',640,360,'AVN MSTR')}
+  <g class="ctl" data-c="eng"><rect x="860" y="60" width="310" height="150" rx="8" fill="#16181a" stroke="#555b61" stroke-width="2"/><text class="pl" x="1015" y="200" text-anchor="middle">ENGINE INSTRUMENTS</text></g>
+  ${[['fuelq',915,105,'FUEL L'],['fuelqr',990,105,'FUEL R'],['oilt',1065,105,'OIL °F'],['oil',1130,105,'OIL PSI']].map(([id,x,y,l])=>`<g class="ctl" data-c="${id==='fuelqr'?'fuelq':id}" transform="translate(${x} ${y})"><rect x="-30" y="-36" width="60" height="70" rx="5" fill="#0b0c0d" stroke="#3d4247"/><path d="M-22 10 A26 26 0 0 1 22 10" fill="none" stroke="#2fbf4f" stroke-width="4"/><text class="gl" y="28" text-anchor="middle" style="font-size:9px">${l}</text><g id="gn-${id}" data-py="14"><line x1="0" y1="14" x2="0" y2="-18" stroke="#f2f2f2" stroke-width="2.5"/></g><circle cy="14" r="3" fill="#555"/></g>`).join('')}
+  ${gauge('ammeter',905,265,36,'AMMETER')}
+  <g class="ctl" data-c="lowv"><rect x="965" y="245" width="90" height="40" rx="5" fill="#0b0c0d" stroke="#3d4247"/><rect id="v-lowv" x="972" y="252" width="76" height="26" rx="3" fill="#3a2a10"/><text x="1010" y="270" text-anchor="middle" font-size="11" fill="#1a1208" font-weight="700">LOW VOLTAGE</text></g>
+  <g class="ctl" data-c="flaps"><rect x="1080" y="230" width="90" height="190" rx="6" fill="#16181a" stroke="#555b61"/><text class="pl" x="1125" y="250" text-anchor="middle">WING FLAPS</text>
+    ${[0,10,20,30].map((f,i)=>`<text class="pl" x="1148" y="${282+i*30}">${f}°</text><line x1="1120" x2="1142" y1="${278+i*30}" y2="${278+i*30}" stroke="#777"/>`).join('')}
+    <rect x="1093" y="268" width="14" height="100" rx="4" fill="#0b0c0d"/><g id="kn-flaps"><rect x="1088" y="270" width="24" height="16" rx="3" fill="#e6e6e6"/></g><polygon id="v-flapi" points="1118,278 1128,272 1128,284" fill="#f0a020"/><text class="pl" x="1125" y="410" text-anchor="middle">UP · DN</text></g>
+  <g class="ctl" data-c="cb"><rect x="860" y="430" width="320" height="34" rx="4" fill="#16181a" stroke="#555b61"/>${[...Array(10)].map((_,i)=>`<circle cx="${880+i*31}" cy="447" r="8" fill="#0b0c0d" stroke="#999"/><circle cx="${880+i*31}" cy="447" r="4" fill="#d9d9d9"/>`).join('')}<text class="pl" x="1020" y="480" text-anchor="middle">CIRCUIT BREAKERS</text></g>
+  <g class="ctl" data-c="master" transform="translate(52 410)"><rect x="-34" y="-28" width="68" height="56" rx="4" fill="#0f1112" stroke="#4d5359"/>
+    <rect id="rk-master" x="-28" y="-22" width="56" height="44" rx="3" fill="#7a1717"/><rect id="rh-master" x="-28" y="-22" width="56" height="20" rx="3" fill="#c23030"/><line x1="0" y1="-22" x2="0" y2="22" stroke="#3a0c0c" stroke-width="2"/>
+    <text x="-14" y="16" text-anchor="middle" font-size="10" fill="#f3c">ALT</text><text x="14" y="16" text-anchor="middle" font-size="10" fill="#f3c">BAT</text><text class="pl" y="46" text-anchor="middle">MASTER</text></g>
+  <g class="ctl" data-c="key" transform="translate(140 410)"><circle r="30" fill="#141618" stroke="#5a6066" stroke-width="2"/>
+    ${[['OFF',-60],['R',-30],['L',0],['BOTH',30],['START',62]].map(([t,a])=>{const r=(a-90)*Math.PI/180;return `<text class="pl" x="${Math.cos(r)*42}" y="${Math.sin(r)*42+4}" text-anchor="middle" style="font-size:9px">${t}</text>`;}).join('')}
+    <circle r="16" fill="#26292c"/><g id="kn-key"><rect x="-4" y="-22" width="8" height="34" rx="3" fill="#cfd4d8"/><circle cy="-22" r="9" fill="#b7bcc0"/></g><text class="pl" y="52" text-anchor="middle">IGNITION</text></g>
+  ${rocker('beacon',205,410,'BCN')}${rocker('land',247,410,'LAND')}${rocker('taxi',289,410,'TAXI')}${rocker('nav',331,410,'NAV')}${rocker('strobe',373,410,'STRB')}${rocker('pitot',415,410,'PITOT')}
+  ${knob('primer',60,520,14,'#ddd','PRIMER')}${knob('altst',150,520,11,'#222','ALT STATIC')}
+  ${knob('carb',505,520,17,'#1b1b1b','CARB HEAT')}
+  <g class="ctl" data-c="thr" transform="translate(600 520)"><rect x="-26" y="-26" width="52" height="80" fill="transparent"/><circle r="11" fill="#111" stroke="#444"/><g id="kb-thr"><rect x="-6" y="0" width="12" height="2" fill="#999" id="sh-thr"/><circle r="20" fill="#121212" stroke="#000" stroke-width="1.5"/><ellipse cx="-6" cy="-7" rx="7" ry="4" fill="rgba(255,255,255,.2)"/></g><text class="pl" y="48" text-anchor="middle">THROTTLE</text></g>
+  <g class="ctl" data-c="fric" transform="translate(600 498)"><circle r="7" fill="#4a4f55" stroke="#888"/></g><text class="pl" x="636" y="500" style="font-size:9px">FRICTION</text>
+  ${knob('mix',695,520,17,'#b3191f','MIXTURE')}
+  ${knob('cabair',915,520,13,'#222','CABIN AIR')}${knob('cabheat',980,520,13,'#222','CABIN HEAT')}
+  <g class="ctl" data-c="trim" transform="translate(600 640)"><rect x="-24" y="-40" width="48" height="80" rx="10" fill="#1a1a1a" stroke="#555"/><g id="v-trimw">${[...Array(7)].map((_,i)=>`<line x1="-18" x2="18" y1="${-30+i*10}" y2="${-30+i*10}" stroke="#555" stroke-width="3"/>`).join('')}</g>
+    <rect x="30" y="-40" width="10" height="80" rx="2" fill="#0b0c0d"/><rect x="31" y="-4" width="8" height="8" fill="#ccc" opacity=".35"/><polygon id="v-trim" points="42,0 50,-5 50,5" fill="#f0a020"/><text class="pl" x="56" y="-28" style="font-size:9px">NOSE DN</text><text class="pl" x="56" y="36" style="font-size:9px">NOSE UP</text><text class="pl" y="56" text-anchor="middle">TRIM</text></g>
+  <g class="ctl" data-c="fuel" transform="translate(600 735)"><rect x="-60" y="-26" width="120" height="44" rx="6" fill="#1a1a1a" stroke="#555"/><text class="pl" x="-50" y="-8" style="font-size:9px">FUEL SHUTOFF</text><g id="kb-fuel"><rect id="sh-fuel" x="-4" y="-4" width="8" height="2" fill="#999"/><circle r="12" fill="#c0201f" stroke="#000"/></g><text id="v-fuel" x="40" y="6" text-anchor="middle" font-size="12" fill="#ddd">ON</text></g>
+  <g class="ctl" data-c="yoke"><path d="M330 470 L330 525" stroke="#2a2c2e" stroke-width="18"/><path d="M230 520 Q230 560 270 560 L390 560 Q430 560 430 520 L430 500 L408 500 L408 530 Q408 540 395 540 L265 540 Q252 540 252 530 L252 500 L230 500Z" fill="#1d1f21" stroke="#4a4e52"/><circle cx="330" cy="546" r="14" fill="#2f3234" stroke="#555"/><text class="pl" x="330" y="584" text-anchor="middle">CONTROL WHEEL</text></g>
+  <g class="ctl" data-c="lock"><rect x="298" y="464" width="64" height="62" fill="transparent"/><g id="v-lock"><rect x="322" y="482" width="16" height="38" rx="2" fill="#c0201f"/><rect x="304" y="470" width="52" height="16" rx="2" fill="#e8c534"/><text x="330" y="482" text-anchor="middle" font-size="9" fill="#000" font-weight="700">REMOVE</text></g><text class="pl" x="356" y="510" style="font-size:9px">CTRL LOCK</text></g>
+  <g class="ctl" data-c="pedals"><rect x="150" y="690" width="70" height="56" rx="8" fill="#2a2c2e" stroke="#555"/><rect x="250" y="690" width="70" height="56" rx="8" fill="#2a2c2e" stroke="#555"/><rect x="150" y="690" width="70" height="14" rx="6" fill="#3a3d40"/><rect x="250" y="690" width="70" height="14" rx="6" fill="#3a3d40"/><text class="pl" x="235" y="768" text-anchor="middle">RUDDER / TOE BRAKES</text></g>
+  <g class="ctl" data-c="docs"><rect x="14" y="610" width="110" height="90" rx="6" fill="#3b3226" stroke="#6b5a40"/><rect x="26" y="598" width="86" height="40" rx="2" fill="#e8e2cc"/><text x="69" y="616" text-anchor="middle" font-size="9" fill="#333">ARROW</text><text x="69" y="628" text-anchor="middle" font-size="8" fill="#555">A·R·R·O·W</text><text class="pl" x="69" y="720" text-anchor="middle">DOCUMENTS</text></g>
+  <g class="ctl" data-c="poh"><rect x="900" y="600" width="80" height="104" rx="3" fill="#24456f" stroke="#162a44"/><text x="940" y="640" text-anchor="middle" font-size="12" fill="#e6eef8" font-weight="700">POH</text><text x="940" y="656" text-anchor="middle" font-size="8" fill="#c6d6ea">C152</text><text class="pl" x="940" y="722" text-anchor="middle">POH</text></g>
+  <g class="ctl" data-c="map"><rect x="995" y="606" width="96" height="96" rx="4" fill="#d9d2b4" stroke="#8a7f5a"/><path d="M1005 690 L1030 640 L1055 670 L1080 620" stroke="#4a7a3a" stroke-width="3" fill="none"/><circle cx="1055" cy="670" r="4" fill="#a33"/><text class="pl" x="1043" y="722" text-anchor="middle">MAP / AIRPORT DIAGRAM</text></g>
+  <g class="ctl" data-c="fak"><rect x="1105" y="618" width="80" height="62" rx="8" fill="#e8e8e8" stroke="#999"/><rect x="1137" y="630" width="16" height="38" fill="#c0201f"/><rect x="1126" y="641" width="38" height="16" fill="#c0201f"/><text class="pl" x="1145" y="700" text-anchor="middle">FIRST AID</text></g>
+  <g class="ctl" data-c="ext"><rect x="742" y="650" width="34" height="96" rx="12" fill="#c0201f" stroke="#600"/><rect x="748" y="634" width="22" height="20" rx="3" fill="#333"/><circle cx="790" cy="660" r="10" fill="#fff" stroke="#333"/><path d="M790 660 L796 655" stroke="#2fbf4f" stroke-width="2"/><text class="pl" x="760" y="768" text-anchor="middle">FIRE EXT.</text></g>
+  <g class="ctl" data-c="belts"><rect x="810" y="600" width="80" height="110" fill="transparent"/><path d="M818 600 L850 668" stroke="#5a5a52" stroke-width="12"/><path d="M884 606 L858 668" stroke="#5a5a52" stroke-width="12"/><rect x="836" y="662" width="36" height="22" rx="3" fill="#b9bdc0" stroke="#666"/><text class="pl" x="850" y="722" text-anchor="middle">SEAT BELTS</text></g>
+  <g class="ctl" data-c="doors"><rect x="0" y="80" width="18" height="380" fill="#202326"/><g id="v-door"><rect x="2" y="320" width="14" height="60" rx="4" fill="#aab0b5"/></g><rect x="2" y="150" width="14" height="40" rx="3" fill="#6f767c"/><text class="pl" transform="translate(30 300) rotate(-90)" text-anchor="middle">DOOR / WINDOW</text></g>
+  <g class="ctl" data-c="pcover"><rect x="1105" y="520" width="80" height="44" rx="5" fill="#2a2c2e" stroke="#555"/><g id="v-pcover"><rect x="1115" y="528" width="30" height="12" rx="3" fill="#c0201f"/><path d="M1145 534 Q1160 528 1175 540" stroke="#c0201f" stroke-width="6" fill="none"/></g><text class="pl" x="1145" y="580" text-anchor="middle" style="font-size:9px">PITOT COVER</text></g>
+  <text class="pl" x="1190" y="770" text-anchor="end" style="font-size:9px">일반적인 C152 배치를 단순화해 그린 것 · 기체마다 다름</text>`;
+  // static gauge faces
+  const T=(id,h)=>{const e=$('gt-'+id);if(e)e.innerHTML=h;};
+  T('asi',`<path d="${arcP(57,lin(35,0,160,20,340),lin(85,0,160,20,340))}" stroke="#eee" stroke-width="5" fill="none"/><path d="${arcP(52,lin(40,0,160,20,340),lin(111,0,160,20,340))}" stroke="#2fbf4f" stroke-width="5" fill="none"/><path d="${arcP(52,lin(111,0,160,20,340),lin(149,0,160,20,340))}" stroke="#e8c534" stroke-width="5" fill="none"/>`+ticks(62,20,340,16,2,i=>i&&i%2===0?i*20:''));
+  T('alt',ticks(62,0,360,50,5,i=>i<10?i:'')+`<rect x="22" y="-8" width="26" height="15" fill="#222"/><text x="35" y="4" text-anchor="middle" font-size="9" fill="#eee" id="v-kol">29.92</text>`);
+  T('vsi',ticks(62,-260,80,8,2,i=>['20','10','0','10','20'][i]||''));
+  T('tach',`<path d="${arcP(42,lin(1900,0,3500,-130,130),lin(2550,0,3500,-130,130))}" stroke="#2fbf4f" stroke-width="5" fill="none"/>`+ticks(46,-130,130,35,5,i=>i*5));
+  T('suction',ticks(34,-120,120,5,1,i=>['2','3','4','5','6','7'][i]||'')+`<path d="${arcP(30,lin(4.5,2,7,-120,120),lin(5.5,2,7,-120,120))}" stroke="#2fbf4f" stroke-width="4" fill="none"/>`);
+  T('ammeter',ticks(36,-100,100,4,1,i=>['-60','','0','','+60'][i]||''));
+  T('tc',`<text class="gn" x="-40" y="30" style="font-size:11px">L</text><text class="gn" x="34" y="30" style="font-size:11px">R</text><line x1="-58" y1="0" x2="-46" y2="0" stroke="#fff" stroke-width="3"/><line x1="46" y1="0" x2="58" y2="0" stroke="#fff" stroke-width="3"/><line x1="-56" y1="15" x2="-45" y2="12" stroke="#fff" stroke-width="3"/><line x1="45" y1="12" x2="56" y2="15" stroke="#fff" stroke-width="3"/><rect x="-26" y="24" width="52" height="12" rx="6" fill="#ccc"/><circle cy="30" r="5" fill="#111"/>`);
+  $('gn-tc').innerHTML=`<g><line x1="-44" y1="0" x2="44" y2="0" stroke="#fff" stroke-width="4"/><circle r="8" fill="#fff"/><line x1="0" y1="-8" x2="0" y2="-18" stroke="#fff" stroke-width="3"/></g>`;
+  $('gn-att').innerHTML=`<g id="att-h"><rect x="-90" y="-90" width="180" height="90" fill="#3d86cf"/><rect x="-90" y="0" width="180" height="90" fill="#8a5a32"/><line x1="-90" y1="0" x2="90" y2="0" stroke="#fff" stroke-width="2"/>${[-10,10].map(p=>`<line x1="-14" x2="14" y1="${-p*2}" y2="${-p*2}" stroke="#fff"/>`).join('')}</g><path d="M-36 2 L-12 2 L-6 9 M36 2 L12 2 L6 9" stroke="#f0a020" stroke-width="3" fill="none"/><circle r="3" fill="#f0a020"/>`;
+  $('gn-att').setAttribute('clip-path','circle(62px)');
+  $('gn-hi').innerHTML=`<g id="hi-card">${[...Array(36)].map((_,i)=>{const a=i*10;return `<g transform="rotate(${a})"><line y1="-58" y2="${i%3?-52:-48}" stroke="#ddd" stroke-width="${i%3?1:2}"/>${i%3===0?`<text y="-36" text-anchor="middle" font-size="12" fill="#eee">${({0:'N',9:'E',18:'S',27:'W'})[i]||i}</text>`:''}</g>`;}).join('')}</g><path d="M0 -20 L0 22 M-14 0 L14 0 M-6 16 L6 16" stroke="#f0a020" stroke-width="3"/><polygon points="0,-62 -5,-54 5,-54" fill="#f0a020"/>`;
+  syncPanel();}
+const lin=(v,v0,v1,a0,a1)=>a0+(a1-a0)*Math.max(0,Math.min(1,(v-v0)/(v1-v0)));
+const CABIN=[];
+$('cabinChips').innerHTML=`<button class="say" data-c="say">🗣 말로 확인·콜아웃<span class="kbd"> (Space)</span></button>`;
+function applyState(c,a){const st=C.st;a=String(a).toUpperCase();
+  if(LIGHTS.includes(c)||c==='master')st[c]=/OFF/.test(a)?0:/\bON\b|AS REQUIRED/.test(a)?1:st[c];
   if(c==='anylight')LIGHTS.forEach(l=>st[l]=0);
   if(c==='mix')st.mix=/CUT OFF/.test(a)?1:/LEAN/.test(a)?.5:0;
   if(c==='carb')st.carb=/ON|OUT/.test(a)&&!/OFF/.test(a)?1:0;
-  if(c==='thr'){st.thr=/IDLE/.test(a)?1:/FULL/.test(a)?0:/1\/4/.test(a)?.8:.5;const m=a.match(/(\d{3,4}) RPM/);st.rpm=m?m[1]:/FULL/.test(a)?'FULL':/IDLE/.test(a)?'IDLE':st.rpm;}
-  if(c==='key')st.key=/START/.test(a)&&!/BOTH/.test(a)?'START':/BOTH/.test(a)?'BOTH':/OFF/.test(a)?'OFF':st.key;
-  if(c==='flaps'){const m=a.match(/(\d+)°/);st.flaps=/UP|RETRACT/.test(a)?0:/FULL/.test(a)?30:m?+m[1]:st.flaps;}
+  if(c==='thr'){st.thr=/IDLE/.test(a)?1:/FULL/.test(a)?0:/1\/4/.test(a)?.8:.5;const m=a.match(/(\d{3,4}) RPM/);st.rpm=m?m[1]:/FULL/.test(a)?'2350':/IDLE/.test(a)?(st.rpm&&st.rpm!=='0'?'700':st.rpm):/CRUISE|SET|AS REQUIRED/.test(a)?(st.rpm&&+st.rpm>0?st.rpm:st.rpm):st.rpm;}
+  if(c==='key'){st.keyIn=/NO KEYS|KEYS OUT/.test(a)?0:1;
+    if(/START|CRANK|CONTINUE/.test(a)&&!/BOTH/.test(a)){st.key='START';if(st.master&&st.fuel!==0)setTimeout(()=>{if(C.st===st){st.key='BOTH';st.rpm=st.rpm&&+st.rpm>0?st.rpm:'1000';syncPanel();}},900);}
+    else st.key=/BOTH/.test(a)?'BOTH':/OFF/.test(a)?'OFF':st.key;if(st.key==='OFF')st.rpm='0';}
+  if(c==='flaps'){const m=a.match(/(\d+)°?/);st.flaps=/UP|RETRACT/.test(a)?0:/FULL/.test(a)?30:m?Math.min(30,+m[1]):/AS REQUIRED|SET/.test(a)?10:st.flaps;}
   if(c==='xpdr')st.xpdr=/ALT/.test(a)?'ALT':'STBY';
   if(c==='fuel')st.fuel=/OFF/.test(a)?0:1;
-  if(c==='radio')st.radio=/OFF/.test(a)&&!/ON one/.test(a)?0:1;
-  if(c==='primer')st.primer=1;
-  if(c==='lowv')st.lowv=1;
+  if(c==='radio')st.radio=/OFF/.test(a)&&!/ON ONE/.test(a)?0:1;
+  if(c==='primer')st.primer=(st.primer||0)+1;
+  if(c==='lock')st.lock=/REMOVE/.test(a)?0:1;
+  if(c==='pcover')st.pcover=/APPLIED/.test(a)?1:0;
+  if(c==='doors')st.door=/OPEN|EVACUATE/.test(a)?1:0;
+  if(c==='trim')st.trim=0;
+  if(c==='mix'&&st.mix===1)st.rpm='0';
   syncPanel();}
-function syncPanel(){const st=C.st,g=id=>$(id);if(!g('k-master'))return;
-  LIGHTS.forEach(l=>{const e=g('k-'+l);if(e){e.setAttribute('y',st[l]?336:354);e.setAttribute('fill',st[l]?'#e8eaec':'#6b737a');}});
-  g('k-master').setAttribute('fill',st.master?'#e0322f':'#5c1414');
-  const pull=(id,v)=>{const k=g('kn-'+id),s=g('sh-'+id);if(!k)return;const y=470+(v||0)*22;k.setAttribute('cy',y);s.setAttribute('height',(v||0)*22+2);};
-  pull('mix',st.mix);pull('carb',st.carb);pull('thr',st.thr==null?1:st.thr);pull('primer',0);
-  const ang={OFF:-60,R:-30,L:0,BOTH:30,START:60}[st.key||'OFF'];g('kn-key').setAttribute('transform',`rotate(${ang} 110 480)`);
-  g('kn-flaps').setAttribute('y',334+((st.flaps||0)/10)*24);
-  g('v-tach').textContent=st.rpm||'0';g('v-xpdr').textContent=st.xpdr||'STBY';g('v-radio').textContent=st.radio?'ON / SET':'OFF';
-  g('v-fuel').textContent=st.fuel===0?'FUEL OFF':'FUEL ON';g('v-lowv').setAttribute('fill',st.master&&!st.rpm?'#ffb020':'#6b4a12');}
+function syncPanel(){const st=C.st,g=id=>$(id);if(!g('rk-master'))return;
+  const rock=(id,on)=>{const h=g('rh-'+id);if(h){h.setAttribute('y',on?-21:3);h.setAttribute('fill',on?'#e8eaec':'#5a6066');}};
+  LIGHTS.forEach(l=>rock(l,st[l]));rock('master',st.master);const hm=g('rh-master');if(hm){hm.setAttribute('y',st.master?-22:2);hm.setAttribute('fill',st.master?'#ff4a3d':'#c23030');}
+  const run=st.rpm&&+st.rpm>0,rpm=run?+st.rpm:0;
+  const pull=(id,v,max)=>{const k=g('kb-'+id);if(k)k.setAttribute('transform',`translate(0 ${(v||0)*max}) scale(${1+(v||0)*.18})`);};
+  pull('mix',st.mix,22);pull('carb',st.carb,22);pull('primer',0,0);pull('altst',st.altst,14);pull('cabair',st.cabair,14);
+  const kt=g('kb-thr');if(kt){const v=st.thr==null?1:st.thr;kt.setAttribute('transform',`translate(0 ${v*34})`);g('sh-thr').setAttribute('height',Math.max(2,v*34));g('sh-thr').setAttribute('y',-v*34);}
+  const kf=g('kb-fuel');if(kf){const off=st.fuel===0;kf.setAttribute('transform',`translate(0 ${off?14:0})`);g('sh-fuel').setAttribute('height',off?14:2);g('sh-fuel').setAttribute('y',off?-14:-2);g('v-fuel').textContent=off?'OFF':'ON';g('v-fuel').setAttribute('fill',off?'#ff6b6b':'#ddd');}
+  const ang={OFF:-60,R:-30,L:0,BOTH:30,START:62}[st.key||'OFF'];const kk=g('kn-key');kk.setAttribute('transform',`rotate(${ang})`);kk.style.display=st.keyIn===0?'none':'';
+  g('kn-flaps').setAttribute('transform',`translate(0 ${((st.flaps||0)/30)*80})`);g('v-flapi').setAttribute('transform',`translate(0 ${((st.flaps||0)/10)*30})`);
+  g('v-trim').setAttribute('transform',`translate(0 ${st.trim==null?-12:0})`);
+  g('v-lock').style.display=st.lock?'':'none';g('v-pcover').style.display=st.pcover?'':'none';g('v-door').setAttribute('transform',st.door?'rotate(-40 9 350)':'');
+  const elec=!!st.master,av=elec&&(st.avm||st.avm==null&&st.radio);
+  g('v-radio').textContent=av&&st.radio?'121.50  122.70':'';g('v-gps').textContent=av&&st.radio?'KAJO  ·  GPS READY':'';g('v-xpdr').textContent=av?(st.xpdr||'STBY')+'  1200':'';
+  g('v-lowv').setAttribute('fill',elec&&!run?'#ffb020':'#3a2a10');
+  const N=(id,a)=>{const e=g('gn-'+id);if(e)e.setAttribute('transform',`rotate(${a} 0 ${e.dataset.py||0})`);};
+  N('tach',lin(rpm,0,3500,-130,130));N('oil',run?20:-55);N('oilt',run?-10:-55);N('fuelq',elec?25:-55);N('fuelqr',elec?20:-55);N('suction',run?lin(5,2,7,-120,120):-120);N('ammeter',elec?(run?12:-20):0);
+  const ias=C.s2?.ias||(C.id&&byId[C.id].kind==='e'?(st.rpm>2000?100:65):0);N('asi',lin(ias,0,160,20,340));
+  N('alt',((533+(byId[C.id]?.kind==='e'?1500:0))%1000)/1000*360);N('vsi',-90);N('hi',0);
+  const hc=g('hi-card');if(hc)hc.setAttribute('transform','rotate(-250)');}
 function ckSec(){return byId[C.id];}
 function renderCk(){const s=ckSec(),items=s.items,show=$('ckShow').checked;
   const done=C.i>=items.length;const cur=items[C.i];
@@ -583,16 +708,82 @@ function renderCk(){const s=ckSec(),items=s.items,show=$('ckShow').checked;
   $('ckNext').textContent=done?'체크리스트 완료':show?`${cur.i.replace(/^- /,'')} — ${cur.a}`:'다음 항목을 조작하세요';
   $('ckBar').style.width=(C.i/items.length*100)+'%';
   $('ckList').innerHTML=head(s)+s.lines.map(l=>l.t!=='item'?line(s,l):line(s,l,{hideI:!(l.n<C.i||show&&l.n===C.i),hideA:!(l.n<C.i||show&&l.n===C.i)})).join('');}
-function ckPress(c,el){const s=ckSec(),cur=s.items[C.i];if(!cur)return;const need=ctlOf(cur.i);
-  const ok=need===c||(need==='anylight'&&LIGHTS.includes(c));
-  const g=el&&el.closest?el.closest('.ctl'):null;
-  if(ok){applyState(need==='anylight'?'anylight':c,cur.a);toast(`✓ ${cur.i.replace(/^- /,'')} — ${cur.a}`);mark(cur.k,true);C.i++;if(g){g.classList.add('hit');setTimeout(()=>g.classList.remove('hit'),500);}
-    if(C.i>=s.items.length){const best=DB.drill['ck:'+s.id];if(best==null||C.err<best){DB.drill['ck:'+s.id]=C.err;save();}$('ckMsg').textContent=`완료. 실수 ${C.err}회.`;}else $('ckMsg').textContent='';}
-  else{C.err++;mark(cur.k,false);$('ckMsg').innerHTML=`<span style="color:var(--bad)">아니에요.</span> 지금 차례: <b class="cl">${esc(cur.i.replace(/^- /,''))}</b> → ${need==='say'?'말로 확인 버튼':'해당 조작부'}`;if(g){g.classList.add('miss');setTimeout(()=>g.classList.remove('miss'),500);}}
-  renderCk();}
+/* ---------- compound items (e.g. EXTERIOR LIGHTS / PITOT HEAT — ON/CHECKED/OFF) ---------- */
+const CTL_NAME={master:'MASTER',beacon:'BEACON',land:'LANDING LT',taxi:'TAXI LT',nav:'NAV LT',strobe:'STROBE',pitot:'PITOT HEAT',avm:'AVIONICS MASTER',key:'IGNITION',primer:'PRIMER',carb:'CARB HEAT',thr:'THROTTLE',mix:'MIXTURE',fric:'THROTTLE FRICTION',flaps:'FLAPS',trim:'TRIM',fuel:'FUEL SHUTOFF VALVE',asi:'AIRSPEED',att:'ATTITUDE',alt:'ALTIMETER',tc:'TURN COORDINATOR',hi:'HEADING IND.',vsi:'VSI',tach:'TACHOMETER',suction:'SUCTION',eng:'ENGINE GAUGES',lowv:'LOW VOLTAGE LT',cb:'CIRCUIT BREAKERS',radio:'RADIO / GPS',xpdr:'TRANSPONDER',yoke:'CONTROL WHEEL',pedals:'RUDDER / BRAKES',doors:'DOORS / WINDOWS',belts:'SEAT BELTS',ext:'FIRE EXTINGUISHER',cabair:'CABIN AIR',cabheat:'CABIN HEAT',altst:'ALT STATIC',fuelq:'FUEL QTY GAUGES',oil:'OIL PRESSURE',oilt:'OIL TEMP',ammeter:'AMMETER',lock:'CONTROL WHEEL LOCK',pcover:'PITOT COVER',docs:'AIRCRAFT DOCUMENTS',poh:'POH',map:'MAP / AIRPORT DIAGRAM',fak:'FIRST AID KIT'};
+function multiOf(it){const i=it.i.toUpperCase().replace(/^- /,''),a=String(it.a).toUpperCase();let ctls=[];
+  if(/EXTERIOR LIGHTS/.test(i))ctls.push('beacon','land','taxi','nav','strobe');
+  if(/PITOT HEAT/.test(i)&&/\//.test(i))ctls.push('pitot');
+  if(/TAXI \/ NAV LIGHTS/.test(i))ctls.push('taxi','nav');
+  if(/LANDING\/TAXI LIGHTS/.test(i))ctls.push('land','taxi');
+  if(!ctls.length)return null;
+  const ph=a.split('/').map(t=>t.trim()).map(t=>/^ON$/.test(t)?'on':/^OFF$/.test(t)?'off':/^CHECK/.test(t)?'chk':null);
+  if(ph.some(x=>!x))return null;if(ctls.length<2&&ph.length<2)return null;
+  return {ctls:[...new Set(ctls)],ph};}
+function multiMsg(mu){const ph=mu.ph[C.sub.p];
+  if(ph==='chk')return `<b>${C.sub.p+1}/${mu.ph.length} 단계 · 확인</b>: 밖에서 작동을 확인했다면 <b>🗣 말로 확인·콜아웃</b>을 누르세요 ("checked").`;
+  const tgt=ph==='on'?1:0,left=mu.ctls.filter(x=>(C.st[x]||0)!==tgt);
+  return `<b>${C.sub.p+1}/${mu.ph.length} 단계 · ${ph==='on'?'켜기':'끄기'}</b> ${mu.ctls.length-left.length}/${mu.ctls.length}`+(left.length?` · 남은 것: ${left.map(x=>CTL_NAME[x]||x).join(', ')}`:'');}
+function ckDone(s,cur,g){applyState('none',cur.a);toast(`✓ ${cur.i.replace(/^- /,'')} — ${cur.a}`);mark(cur.k,true);C.i++;C.sub=null;
+  if(g){g.classList.add('hit');setTimeout(()=>g.classList.remove('hit'),500);}
+  if(C.i>=s.items.length){const best=DB.drill['ck:'+s.id];if(best==null||C.err<best){DB.drill['ck:'+s.id]=C.err;save();}$('ckMsg').textContent=`완료. 실수 ${C.err}회.`;}else $('ckMsg').textContent='';}
+function ckMiss(cur,need,g,hint){C.err++;mark(cur.k,false);$('ckMsg').innerHTML=`<span style="color:var(--bad)">아니에요.</span> 지금 차례: <b class="cl">${esc(cur.i.replace(/^- /,''))}</b> → ${hint||(need==='say'?'말로 확인 버튼':'해당 조작부')}`;
+  if(g){g.classList.add('miss');setTimeout(()=>g.classList.remove('miss'),500);}}
+function ckPress(c,el){const s=ckSec(),cur=s.items[C.i];if(!cur)return;const g=el&&el.closest?el.closest('.ctl'):null;
+  const mu=multiOf(cur);
+  if(mu){if(!C.sub||C.sub.k!==C.i)C.sub={k:C.i,p:0,n:0};const ph=mu.ph[C.sub.p];
+    if(ph==='chk'){if(c!=='say'){ckMiss(cur,'say',g,'지금은 확인 단계예요. 🗣 말로 확인 버튼');renderCk();return;}C.sub.p++;C.sub.n=0;}
+    else{const tgt=ph==='on'?1:0;if(!mu.ctls.includes(c)){ckMiss(cur,'',g,`${ph==='on'?'켤':'끌'} 것: ${mu.ctls.map(x=>CTL_NAME[x]||x).join(', ')}`);renderCk();return;}
+      C.st[c]=tgt;C.sub.n++;syncPanel();if(g){g.classList.add('hit');setTimeout(()=>g.classList.remove('hit'),300);}
+      if(mu.ctls.every(x=>(C.st[x]||0)===tgt)){C.sub.p++;C.sub.n=0;}}
+    if(C.sub.p>=mu.ph.length){ckDone(s,cur,null);}else $('ckMsg').innerHTML=multiMsg(mu);
+    renderCk();phSync();return;}
+  const need=ctlOf(cur.i);const ok=need===c||(need==='anylight'&&LIGHTS.includes(c))||(need==='eng'&&ENG_GROUP.includes(c))||(need==='poh'&&c==='map');
+  if(ok){applyState(need==='anylight'?'anylight':c,cur.a);ckDone(s,cur,g);}else ckMiss(cur,need,g);
+  renderCk();phSync();}
 $('panel').addEventListener('click',e=>{const g=e.target.closest('.ctl');if(g)ckPress(g.dataset.c,e.target);});
 $('cabinChips').onclick=e=>{const b=e.target.closest('button');if(b)ckPress(b.dataset.c,null);};
-const ckInit=()=>{C={id:$('ckSec').value,i:0,err:0,st:byId[$('ckSec').value].kind==='e'?{thr:.4,master:1,fuel:1,key:'BOTH',rpm:'2250',radio:1,xpdr:'ALT',beacon:1,land:1,strobe:1,nav:1}:{}};$('ckMsg').textContent='';drawPanel();renderCk();};
+
+/* ---------- my own cockpit photo (stored only on this device) ---------- */
+const PH={spots:{},cal:null,url:null};
+const phDB=()=>new Promise((res,rej)=>{try{const r=indexedDB.open('c152ph',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);}catch(e){rej(e);}});
+const phGet=async k=>{const db=await phDB();return new Promise((res,rej)=>{const t=db.transaction('kv').objectStore('kv').get(k);t.onsuccess=()=>res(t.result);t.onerror=()=>rej(t.error);});};
+const phPut=async(k,v)=>{const db=await phDB();return new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');v===undefined?t.objectStore('kv').delete(k):t.objectStore('kv').put(v,k);t.oncomplete=res;t.onerror=()=>rej(t.error);});};
+try{PH.spots=JSON.parse(localStorage.getItem('c152_ph_spots')||'{}')||{};}catch(e){PH.spots={};}
+const phSave=()=>{try{localStorage.setItem('c152_ph_spots',JSON.stringify(PH.spots));}catch(e){}};
+const PH_ORDER=(()=>{const used=new Set();CK.forEach(s=>s.items.forEach(it=>{const mu=multiOf(it);if(mu)mu.ctls.forEach(c=>used.add(c));const c=ctlOf(it.i);if(c==='anylight')LIGHTS.forEach(l=>used.add(l));else if(c!=='say')used.add(c);}));
+  return Object.keys(CTL_NAME).filter(c=>used.has(c));})();
+function phShowMode(){const on=$('ckPhotoMode').checked;$('phWrap').hidden=!on;$('ckDrawn').hidden=on;if(on)phLoad();}
+async function phLoad(){let blob=null;try{blob=await phGet('img');}catch(e){}
+  if(PH.url){URL.revokeObjectURL(PH.url);PH.url=null;}
+  if(blob){PH.url=URL.createObjectURL(blob);$('phImg').src=PH.url;$('phStage').hidden=false;$('phEmpty').hidden=true;}
+  else{$('phStage').hidden=true;$('phEmpty').hidden=false;}
+  phInfo();phSync();}
+function phInfo(){const n=PH_ORDER.filter(c=>PH.spots[c]).length;$('phInfo').textContent=`위치 지정 ${n}/${PH_ORDER.length}개`+(n?'':' · 먼저 "위치 지정"으로 조작부 위치를 찍어 주세요');}
+function phSync(){const L=$('phLayer');if(!L)return;const show=$('phDots').checked||PH.cal!=null;
+  L.innerHTML=PH_ORDER.filter(c=>PH.spots[c]).map(c=>{const [x,y]=PH.spots[c];const on=LIGHTS.includes(c)||c==='master'?(C.st[c]?' on':''):'';
+    return `<i class="phdot${on}${show?'':' hid'}" data-c="${c}" style="left:${x*100}%;top:${y*100}%" title="${esc(CTL_NAME[c]||c)}"><span>${esc(CTL_NAME[c]||c)}</span></i>`;}).join('');
+  if(PH.cal!=null){const c=PH_ORDER[PH.cal];$('phCalName').textContent=c?(CTL_NAME[c]||c):'끝';$('phCalStep').textContent=`${Math.min(PH.cal+1,PH_ORDER.length)}/${PH_ORDER.length}`;}}
+function phCalStart(){if($('phStage').hidden){toast('먼저 사진을 불러와 주세요.');return;}PH.cal=0;$('phCalBar').hidden=false;phSync();}
+function phCalEnd(){PH.cal=null;$('phCalBar').hidden=true;phSave();phInfo();phSync();}
+function phCalNext(){PH.cal++;if(PH.cal>=PH_ORDER.length){phCalEnd();toast('위치 지정을 마쳤어요.');return;}phSync();}
+$('phStage').addEventListener('click',e=>{const r=$('phImg').getBoundingClientRect();if(!r.width)return;const x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;if(x<0||x>1||y<0||y>1)return;
+  if(PH.cal!=null){const c=PH_ORDER[PH.cal];PH.spots[c]=[+x.toFixed(4),+y.toFixed(4)];phSave();phCalNext();return;}
+  let best=null,bd=1e9;for(const c of PH_ORDER){const p=PH.spots[c];if(!p)continue;const d=Math.hypot((p[0]-x)*r.width,(p[1]-y)*r.height);if(d<bd){bd=d;best=c;}}
+  const lim=Math.max(28,r.width*.05);
+  if(!best||bd>lim){$('ckMsg').innerHTML='<span class="muted">그 자리에는 지정된 조작부가 없어요. (실수로 치지 않아요)</span>';return;}
+  const dot=$('phLayer').querySelector(`[data-c="${best}"]`);ckPress(best,null);
+  const d2=$('phLayer').querySelector(`[data-c="${best}"]`)||dot;if(d2){const ok=!/아니에요/.test($('ckMsg').innerHTML);d2.classList.add(ok?'hit':'miss');setTimeout(()=>d2.classList.remove('hit','miss'),600);}});
+$('phFileBtn').onclick=()=>$('phFile').click();
+$('phFile').onchange=async()=>{const f=$('phFile').files[0];if(!f)return;try{await phPut('img',f);toast('사진을 이 기기에 저장했어요.');}catch(e){toast('사진을 저장하지 못했어요.');}$('phFile').value='';phLoad();};
+$('phCal').onclick=phCalStart;$('phSkip').onclick=()=>{const c=PH_ORDER[PH.cal];delete PH.spots[c];phSave();phCalNext();};
+$('phBack').onclick=()=>{if(PH.cal>0){PH.cal--;phSync();}};$('phDone').onclick=phCalEnd;
+$('phDots').onchange=phSync;$('phZoom').onchange=()=>{$('phStage').style.width=$('phZoom').value;};
+let phDelArm=0;$('phDel').onclick=async()=>{if(!phDelArm){phDelArm=1;$('phDel').textContent='한 번 더 누르면 지워져요';setTimeout(()=>{phDelArm=0;$('phDel').textContent='사진 지우기';},3000);return;}
+  phDelArm=0;$('phDel').textContent='사진 지우기';try{await phPut('img',undefined);}catch(e){}PH.spots={};phSave();phCalEnd();phLoad();};
+$('ckPhotoMode').onchange=()=>{try{localStorage.setItem('c152_ph_mode',$('ckPhotoMode').checked?'1':'');}catch(e){}phShowMode();};
+try{$('ckPhotoMode').checked=localStorage.getItem('c152_ph_mode')==='1';}catch(e){}phShowMode();
+window.__c152ck={get C(){return C;},byId,ctlOf,CTL_NAME,syncPanel,ckPress,multiOf,PH,PH_ORDER};
+const ckInit=()=>{C={id:$('ckSec').value,i:0,err:0,st:initState(byId[$('ckSec').value])};$('ckMsg').textContent='';drawPanel();renderCk();phSync();};
 $('ckSec').onchange=ckInit;$('ckReset').onclick=ckInit;$('ckShow').onchange=renderCk;
 
 /* ---------- DRILL ---------- */
